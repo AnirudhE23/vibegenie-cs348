@@ -1,0 +1,23 @@
+# VibeGenie design system
+
+The React library interface uses a black canvas inspired by the previous Streamlit app, as requested by the user after the dashboard critique. Plain CSS and a system font stack are required, without external fonts, UI libraries, or new npm packages.
+
+## Colour and hierarchy
+
+The reference app's rendered `.stApp` background was inspected at https://vibegenie-music-dicovery.onrender.com/ and measured as #000000. Use that black canvas with neutral charcoal panels #111113, table headings #1c1c20, and boundaries #38383f. Primary text is #fafafa and secondary text #b3b3bd. Indigo #818cf8 identifies active navigation, links, and focus. #4f46e5 is the primary control background. Amber #fbbf24 identifies pending filter edits and errors. The reference's green Spotify action remains part of the broader brand palette. The dashboard uses indigo for its existing primary actions.
+
+## Layout and components
+
+A restrained header and two-button navigation precede a page heading and shared table. The report adds a filter panel and a divided summary strip. Panel corners are 12px, borders one pixel, body/table type 13–14px, and page headings 30px. Numeric data uses tabular figures and right alignment.
+
+The table uses sticky headings within a keyboard-focusable scroll region. Song identity stays pinned on the left and optional row actions on the right. All eleven stored audio features remain horizontally accessible, with a visible scroll cue and an expandable feature guide. Small positive values below rounding precision display as <0.01. Missing values use a dash with an accessible label. Optional row actions are supplied by a render prop. At narrow widths, filters stack, summaries wrap, and tables scroll horizontally. Active inputs have solid borders.
+
+## Library interactions
+
+My Library loads saved tracks and collection choices through the API. Add track, edit collection, and remove use native modal dialogs with focus containment, labelled fields, pending states, and inline errors. Collection inputs accept existing options or a new name. Successful writes reload the library and collection options. Loading, retry, empty, and success feedback belong to the library surface.
+
+Library search matches song or artist within the loaded saved tracks. Sort choices include recently added, song A–Z, artist A–Z, and highest energy. Matching counts and a no-results recovery message accompany search.
+
+Library Report loads collection choices, matching rows, and aggregate statistics from the API. Submitted filters live in App and survive tab switching. Draft edits apply on Run report. Reset reruns the report with empty filters. Loading, empty, validation, and retry states use the same library feedback patterns.
+
+While editing, a Changes not applied message distinguishes draft inputs from displayed results. A separate applied-filter summary records the query behind the current result. Reversed ranges are rejected before submission while preserving the last valid results.
