@@ -37,22 +37,48 @@ Thumbs.db
 *.temp
 
 # Documentation
-README.md
+**/*.md
 docs/
 
 # Test files
 test_*.py
 *_test.py
 tests/
+Model_Testing/
+pytest.ini
+
+# Training and database administration
+requirements-dev.txt
+requirements-train.txt
+corrected_colab_training.py
+retrain_model.py
+scheduled_retraining.py
+setup_scheduled_retraining.py
+models/data_loader.py
+models/evaluation.py
+models/train.py
+models/trainer.py
+migrate_data.py
+migrate_to_NeonDB.py
+stage2_db_setup.py
+init.sql
+migrations/
+scripts/
 
 # Environment files (set via deployment platform)
-# .env.local
-# .env.production
+**/.env*
+**/.npmrc
+.aws/
+.cache*
+.spotify_cache
 
 # User-generated data files (stored in database)
 spotify_user_tracks.csv
 Final_training_dataset.csv
 frontend/node_modules
 frontend/dist
+frontend/verification/
 .playwright-mcp/
 .agents/
+.codex/
+.impeccable/

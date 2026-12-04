@@ -2,10 +2,12 @@
 
 import os
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Annotated
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StringConstraints
 from psycopg2 import Error as DatabaseError
 
@@ -14,7 +16,10 @@ import library_db
 
 @asynccontextmanager
 async def lifespan(app):
-    library_db.open_pool()
+    try:
+        library_db.open_pool()
+    except DatabaseError:
+        raise RuntimeError("Database unavailable during startup.") from None
     try:
         yield
     finally:
@@ -48,7 +53,7 @@ class AddTrackBody(CollectionBody):
 
 
 @app.get("/api/health")
-def health(user_id: CurrentUser):
+def health():
     library_db.execute(lambda cursor: cursor.execute("SELECT 1"))
     return {"status": "ok"}
 
@@ -106,3 +111,8 @@ def report(user_id: CurrentUser, collection: str | None = None,
         "min_energy": min_energy, "max_energy": max_energy,
         "min_danceability": min_danceability, "max_danceability": max_danceability,
     })
+
+
+frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")
