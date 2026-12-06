@@ -213,7 +213,7 @@ def collect_user_tracks(sp):
 def collect_playlist_data(sp):
     """Legacy function for collecting only playlist data (for backward compatibility)."""
     all_data = []
-    playlists = sp.current_user_playlists()['items']
+    playlists = spotify_utils.get_all_playlists(sp)
 
     for playlist in playlists:
         playlist_name = playlist['name']
@@ -221,21 +221,10 @@ def collect_playlist_data(sp):
         owner_id = playlist['owner']['id']
 
         st.write(f"Fetching tracks from playlist: {playlist_name}")
-        results = sp.playlist_tracks(playlist_id)
-        tracks = results['items']
-
-        for item in tracks:
-            track = item['track']
-            if not track:
+        for item in spotify_utils.get_playlist_tracks(sp, playlist_id):
+            track = spotify_utils.extract_track_info(item, playlist_name, owner_id)
+            if track is None:
                 continue
-            track_id = track['id']
-            if not track_id:  # skip local/private tracks
-                continue
-
-            track_name = track['name']
-            artists = ", ".join([artist['name'] for artist in track['artists']])
-            album = track['album']['name']
-            popularity = track['popularity']
 
             # Note: Using Reccobeats API for audio features instead of deprecated Spotify endpoint
             # This is handled in the main collect_user_tracks function
@@ -243,11 +232,11 @@ def collect_playlist_data(sp):
                 'playlist_name': playlist_name,
                 'playlist_id': playlist_id,
                 'owner_id': owner_id,
-                'track_id': track_id,
-                'track_name': track_name,
-                'artists': artists,
-                'album': album,
-                'popularity': popularity
+                'track_id': track['Track ID'],
+                'track_name': track['Track Name'],
+                'artists': track['Artist(s)'],
+                'album': track['Album Name'],
+                'popularity': track['Popularity']
             })
             time.sleep(0.05)
 

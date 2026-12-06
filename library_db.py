@@ -67,6 +67,20 @@ def execute(operation):
                     _pool.putconn(connection, close=broken or bool(connection.closed))
 
 
+def upsert_user(user_id, display_name):
+    def query(cursor):
+        cursor.execute(
+            """
+            INSERT INTO users (spotify_user_id, display_name)
+            VALUES (%s, %s)
+            ON CONFLICT (spotify_user_id) DO UPDATE SET display_name = EXCLUDED.display_name
+            """,
+            (user_id, display_name),
+        )
+
+    execute(query)
+
+
 def list_library(user):
     def query(cursor):
         cursor.execute(

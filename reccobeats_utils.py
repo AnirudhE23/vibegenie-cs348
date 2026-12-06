@@ -1,13 +1,18 @@
-import requests
-import pandas as pd
-import streamlit as st
-import time
-import random
+import logging
 import re
+import time
 import unicodedata
+from datetime import datetime, timezone
+from email.utils import parsedate_to_datetime
+from urllib.parse import urlsplit
+
+import pandas as pd
+import requests
 from rapidfuzz import fuzz
-from concurrent.futures import ThreadPoolExecutor, as_completed
+
 import config
+
+logger = logging.getLogger(__name__)
 
 def normalize_title(s: str, strip_parentheses: bool = False) -> str:
     """Normalize track title for matching."""
@@ -261,25 +266,62 @@ def get_reccobeats_features(track_id: str, track_name: str, artist_name: str, sp
     return None
 
 def get_features_from_recco_batch(track_ids):
-    """Batch attempt with Spotify IDs (some will resolve, some won't)."""
+    """Fetch available features and match them to the requested Spotify IDs."""
     if not track_ids:
         return None
-    url = f"{config.RECCOBEATS_API_BASE}/audio-features?ids={','.join(track_ids)}"
-    resp = requests.get(url, headers=config.RECCOBEATS_HEADERS, timeout=30)
-    if resp.status_code == 200:
-        js = resp.json()
-        if js.get("content"):
-            df = pd.DataFrame(js["content"])
-            df["Track ID"] = df["id"]
-            # Rename columns to match database schema
-            if 'key' in df.columns:
-                df = df.rename(columns={'key': 'key_value'})
-            if 'mode' in df.columns:
-                df = df.rename(columns={'mode': 'mode_value'})
-            return df.drop(columns=["id"])
-    elif resp.status_code == 429:
-        retry_after = int(resp.headers.get("Retry-After", 5))
-        st.warning(f"Rate limit hit. Retrying in {retry_after}s...")
-        time.sleep(retry_after)
-        return get_features_from_recco_batch(track_ids)
-    return None
+    url = f"{config.RECCOBEATS_API_BASE}/audio-features"
+    max_retries = 3
+    for attempt in range(max_retries + 1):
+        response = requests.get(
+            url, params={"ids": ",".join(track_ids)}, headers=config.RECCOBEATS_HEADERS, timeout=30
+        )
+        if response.status_code != 429:
+            break
+        if attempt == max_retries:
+            logger.warning("ReccoBeats batch rate limit persisted after %d retries.", max_retries)
+            return None
+        delay = _retry_after_seconds(response.headers.get("Retry-After", "5"))
+        logger.warning("ReccoBeats batch rate limited. Retrying in %g seconds.", delay)
+        time.sleep(delay)
+
+    if response.status_code != 200:
+        return None
+
+    requested = set(track_ids)
+    matched = []
+    for features in response.json().get("content") or []:
+        href = features.get("href") if isinstance(features, dict) else None
+        if not isinstance(href, str):
+            continue
+        try:
+            url = urlsplit(href)
+        except ValueError:
+            continue
+        path, _, track_id = url.path.rstrip("/").rpartition("/")
+        if (
+            url.hostname in ("open.spotify.com", "api.spotify.com")
+            and path.rsplit("/", 1)[-1] in ("track", "tracks")
+            and track_id in requested
+        ):
+            matched.append({**features, "Track ID": track_id})
+
+    if not matched:
+        return None
+    return (
+        pd.DataFrame(matched)
+        .drop(columns=["id"], errors="ignore")
+        .rename(columns={"key": "key_value", "mode": "mode_value"})
+    )
+
+
+def _retry_after_seconds(value):
+    value = value.strip()
+    if value.isdecimal():
+        return int(value)
+    try:
+        retry_at = parsedate_to_datetime(value)
+    except (ValueError, OverflowError):
+        return 5
+    if retry_at.tzinfo is None:
+        retry_at = retry_at.replace(tzinfo=timezone.utc)
+    return max(0, (retry_at - datetime.now(timezone.utc)).total_seconds())

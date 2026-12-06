@@ -53,7 +53,42 @@ tbody tr:hover .song-column, tbody tr:hover .actions { background: var(--bg-tert
 .draft-notice { color: var(--accent-color); margin-block: 16px; }
 .applied-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-bottom: 20px; color: var(--text-secondary); font-size: 13px; line-height: 1.7; }
 .applied-filters strong { font-weight: 600; color: var(--text-primary); }
+
+.session-controls { display: flex; align-items: center; justify-content: flex-end; gap: 12px; min-width: 0; }
+.session-controls button { flex: none; min-height: 44px; }
+.session-name { min-width: 0; color: var(--text-secondary); font-size: 13px; overflow-wrap: anywhere; }
+.header-inner:has(.session-controls) { height: auto; min-height: 80px; gap: 16px; padding-block: 12px; }
+.session-status { padding-block: 32px; }
+.session-status button { min-height: 44px; }
+.landing { width: min(100% - 32px, 560px); margin: clamp(40px, 11vh, 110px) auto 48px; }
+.landing-panel {
+  padding: clamp(24px, 5vw, 42px);
+  border: 1px solid var(--border-color);
+  border-radius: 12px;
+  background: var(--bg-secondary);
+}
+.landing h1 { text-wrap: balance; }
+.landing-panel > p { max-width: 44ch; }
+.landing-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
+.landing-actions > * { min-height: 44px; }
+.landing-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 14px;
+  border: 1px solid var(--primary-dark);
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.landing-actions a[aria-disabled] { cursor: not-allowed; border-style: dashed; }
+.landing-actions a:not([aria-disabled]):hover { background: var(--primary-color); color: var(--bg-primary); }
+
 @media (max-width: 600px) {
+  .header-inner:has(.session-controls) { min-height: 68px; }
+  .session-controls { gap: 8px; }
+  .landing-actions > * { width: 100%; }
   .library-toolbar { padding-inline: 16px; align-items: stretch; }
   .library-toolbar label { width: 100%; }
   .search-count { padding-inline: 16px; }

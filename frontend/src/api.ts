@@ -1,8 +1,19 @@
 import type { CatalogTrack, CollectionOption, ReportFilters, ReportResult, SavedTrack } from './types'
 
+export type SessionUser = {
+  user_id: string
+  display_name: string
+  mode: 'demo' | 'spotify'
+}
+
+export const sessionExpiredEvent = 'vibegenie:session-expired'
+
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
   const response = await fetch(`/api${path}`, options)
   if (!response.ok) {
+    if (response.status === 401 && path !== '/me') {
+      window.dispatchEvent(new Event(sessionExpiredEvent))
+    }
     const body = await response.json().catch(() => null)
     const fallback = [502, 503, 504].includes(response.status)
       ? 'The library service is unavailable. Check that the backend is running, then retry.'
@@ -19,6 +30,10 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 const json = (method: string, body: unknown): RequestInit => ({
   method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
 })
+
+export const getMe = (signal?: AbortSignal) => request<SessionUser>('/me', { signal, cache: 'no-store' })
+export const startDemo = () => request<SessionUser>('/auth/demo', { method: 'POST' })
+export const logOut = () => request<void>('/auth/logout', { method: 'POST' })
 
 export const getLibrary = () => request<SavedTrack[]>('/library')
 export const getCollections = () => request<CollectionOption[]>('/collections')

@@ -12,11 +12,11 @@ WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-COPY api.py library_db.py database.py config.py recommendation_system.py ./
+COPY api.py library_db.py database.py config.py recommendation_system.py spotify_auth.py ./
 COPY models/ ./models/
 COPY best_music_autoencoder.h5 music_encoder.h5 scaler_bounded.pkl scaler_unbounded.pkl \
      song_embeddings.npy track_ids.npy song_metadata.csv ./
 COPY --from=frontend-build /frontend/dist ./frontend/dist
 
 EXPOSE 8080
-CMD ["sh", "-c", "exec uvicorn api:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --proxy-headers --forwarded-allow-ips='*'"]
+CMD ["sh", "-c", "exec uvicorn api:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --proxy-headers --forwarded-allow-ips='*' --no-access-log"]

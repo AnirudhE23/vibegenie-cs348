@@ -367,7 +367,7 @@ def get_curated_database_tracks(sp, max_tracks):
                     for track_item in playlist_tracks[:15]:  # More tracks per playlist
                         if len(new_tracks) >= max_tracks:
                             break
-                        track = track_item.get('track', {})
+                        track = track_item.get('item') or track_item.get('track')
                         if track and track.get('id'):
                             track_info = {
                                 'track_id': track['id'],

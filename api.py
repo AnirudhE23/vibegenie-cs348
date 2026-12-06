@@ -1,6 +1,5 @@
 """Stage 2 library API."""
 
-import os
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated
@@ -12,6 +11,7 @@ from pydantic import BaseModel, StringConstraints
 from psycopg2 import Error as DatabaseError
 
 import library_db
+from spotify_auth import configure_sessions, get_current_user_id, router as auth_router
 
 
 @asynccontextmanager
@@ -27,15 +27,13 @@ async def lifespan(app):
 
 
 app = FastAPI(title="VibeGenie Library API", lifespan=lifespan)
+configure_sessions(app)
+app.include_router(auth_router)
 
 
 @app.exception_handler(DatabaseError)
 async def database_error(request, error):
     return JSONResponse(status_code=503, content={"detail": "Database unavailable. Please retry."})
-
-
-def get_current_user_id():
-    return os.environ.get("VIBEGENIE_USER_ID", "vibegenie_demo")
 
 
 CurrentUser = Annotated[str, Depends(get_current_user_id)]
