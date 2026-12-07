@@ -91,6 +91,18 @@ def list_library(user):
     return execute(query)
 
 
+def list_feature_rows(user):
+    """Read saved audio features and metadata, including incomplete tracks."""
+    def query(cursor):
+        cursor.execute(
+            "SELECT * FROM user_tracks WHERE spotify_user_id = %s ORDER BY added_at DESC",
+            (user,),
+        )
+        return cursor.fetchall()
+
+    return execute(query)
+
+
 def search_catalog(user, q, limit):
     literal = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     pattern = f"%{literal}%"

@@ -108,7 +108,7 @@ def _profile(session):
     return {key: session[key] for key in ("user_id", "display_name", "mode")}
 
 
-def _check_session_action_origin(request):
+def check_session_action_origin(request: Request):
     origin = request.headers.get("origin")
     if origin and origin != str(request.base_url).rstrip("/"):
         raise HTTPException(403, "This session action must come from VibeGenie.")
@@ -166,7 +166,7 @@ def callback(request: Request, code: str | None = None, state: str | None = None
 
 @router.post("/auth/demo")
 def start_demo(request: Request, response: Response):
-    _check_session_action_origin(request)
+    check_session_action_origin(request)
     request.session.clear()
     request.session.update(user_id=DEMO_USER_ID, display_name="VibeGenie Demo", mode="demo")
     response.headers["Cache-Control"] = "no-store"
@@ -175,7 +175,7 @@ def start_demo(request: Request, response: Response):
 
 @router.post("/auth/logout", status_code=204)
 def logout(request: Request):
-    _check_session_action_origin(request)
+    check_session_action_origin(request)
     request.session.clear()
     return Response(status_code=204, headers={"Cache-Control": "no-store"})
 

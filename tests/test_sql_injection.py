@@ -4,6 +4,7 @@ from uuid import uuid4
 
 import pytest
 
+import api
 import library_db
 
 
@@ -68,3 +69,23 @@ def test_track_id_path_and_bounds_stay_typed(client):
         response = client.get("/api/report", params={key: "1 OR 1=1"})
         assert response.status_code == 422
     assert client.get("/api/library").json() == []
+
+
+def test_recommendation_inputs_stay_typed(client, monkeypatch):
+    monkeypatch.setitem(api.app.dependency_overrides, api.get_spotify_client, lambda: None)
+    for body in (
+        {"selected_moods": ["O'Connor; Dance"]},
+        {"n": "5 OR 1=1"},
+        {"diversity_level": "NaN"},
+        {"taste_analysis": {}},
+    ):
+        assert client.post("/api/recommendations", json=body).status_code == 422
+
+    valid_ids = [letter * 22 for letter in "abc"]
+    for name, ids in (
+        (" ", valid_ids),
+        ("x" * 101, valid_ids),
+        ("O'Connor; Live", valid_ids[:2] + ["Track'; something"]),
+    ):
+        response = client.post("/api/recommendations/playlist", json={"name": name, "track_ids": ids})
+        assert response.status_code == 422

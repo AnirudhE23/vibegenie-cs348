@@ -2,16 +2,21 @@
 
 from contextlib import asynccontextmanager
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Response
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from psycopg2 import Error as DatabaseError
 
 import library_db
-from spotify_auth import configure_sessions, get_current_user_id, router as auth_router
+import recommendations_service
+from spotify_auth import (
+    check_session_action_origin, configure_sessions, get_current_user_id,
+    get_spotify_client, router as auth_router,
+)
+from spotify_utils import create_playlist_from_recommendations
 
 
 @asynccontextmanager
@@ -48,6 +53,25 @@ class CollectionBody(BaseModel):
 
 class AddTrackBody(CollectionBody):
     spotify_track_id: TrackId
+
+
+Mood = Literal["High Energy", "Chill", "Focus", "Emotional", "Party", "Medium Energy"]
+SpotifyTrackId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9]{22}$")]
+
+
+class RecommendationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    n: int = Field(default=20, ge=5, le=50)
+    quick_mode: bool = True
+    selected_moods: list[Mood] = Field(default_factory=list, max_length=6)
+    diversity_level: float = Field(default=0.3, ge=0, le=1, allow_inf_nan=False)
+
+
+class RecommendationPlaylistBody(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    is_public: bool = False
+    track_ids: list[SpotifyTrackId] = Field(min_length=3, max_length=100)
 
 
 @app.get("/api/health")
@@ -109,6 +133,28 @@ def report(user_id: CurrentUser, collection: str | None = None,
         "min_energy": min_energy, "max_energy": max_energy,
         "min_danceability": min_danceability, "max_danceability": max_danceability,
     })
+
+
+@app.get("/api/recommendations/profile")
+def recommendation_profile(user_id: CurrentUser):
+    return recommendations_service.get_profile(user_id)
+
+
+@app.post("/api/recommendations")
+def recommend(body: RecommendationBody, user_id: CurrentUser):
+    return recommendations_service.generate(
+        user_id, body.n, body.quick_mode, body.selected_moods, body.diversity_level,
+    )
+
+
+@app.post("/api/recommendations/playlist", dependencies=[Depends(check_session_action_origin)])
+def save_recommendations(body: RecommendationPlaylistBody, spotify=Depends(get_spotify_client)):
+    result = create_playlist_from_recommendations(
+        spotify, [{"track_id": track_id} for track_id in body.track_ids], body.name, body.is_public,
+    )
+    if not result["success"]:
+        raise HTTPException(502, result["error"])
+    return result
 
 
 frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"

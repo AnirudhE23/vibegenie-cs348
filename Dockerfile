@@ -13,6 +13,7 @@ COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
 COPY api.py library_db.py database.py config.py recommendation_system.py spotify_auth.py ./
+COPY recommendations_service.py spotify_utils.py reccobeats_utils.py ./
 COPY models/ ./models/
 COPY best_music_autoencoder.h5 music_encoder.h5 scaler_bounded.pkl scaler_unbounded.pkl \
      song_embeddings.npy track_ids.npy song_metadata.csv ./

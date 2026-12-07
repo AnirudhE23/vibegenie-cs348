@@ -11,3 +11,5 @@ FastAPI validates inputs in `api.py`. The library functions in `library_db.py` p
 - Non-loopback database connections require TLS through `sslmode=require`. Query parameter binding protects SQL structure. TLS protects the connection in transit.
 
 `tests/test_sql_injection.py` exercises literal wildcard and quote searches, collection text through add, edit, and report, and invalid track IDs, numeric row IDs, and report bounds. Test records use a throwaway user and synthetic catalog ID.
+
+Step 3.1 extends those checks to recommendation requests. The API validates mood labels against a fixed set, bounds the requested count and diversity, accepts playlist names as text, and limits playlist track IDs to 22 ASCII letters or digits. Taste analysis is computed on the server. The feature read binds only the authenticated session's user ID. Playlist names and track IDs go to Spotify through its client library.
