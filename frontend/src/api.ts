@@ -1,5 +1,5 @@
 import type {
-  CatalogTrack, CollectionOption, PlaylistResult, RecommendationOptions, RecommendationProfile,
+  CatalogTrack, CollectionOption, ImportEvent, ImportProgress, ImportSummary, PlaylistResult, RecommendationOptions, RecommendationProfile,
   RecommendationResult, ReportFilters, ReportResult, SavedTrack,
 } from './types'
 
@@ -11,7 +11,7 @@ export type SessionUser = {
 
 export const sessionExpiredEvent = 'vibegenie:session-expired'
 
-async function request<T>(path: string, options?: RequestInit): Promise<T> {
+async function checkedResponse(path: string, options?: RequestInit) {
   const response = await fetch(`/api${path}`, options)
   if (!response.ok) {
     if (response.status === 401 && path !== '/me') {
@@ -27,6 +27,11 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
       : 'Please check the values you entered.'
     throw Object.assign(new Error(message), { detail, status: response.status })
   }
+  return response
+}
+
+async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const response = await checkedResponse(path, options)
   return response.status === 204 ? undefined as T : response.json()
 }
 
@@ -47,6 +52,42 @@ export const createPlaylist = (name: string, is_public: boolean, track_ids: stri
 
 export const getLibrary = () => request<SavedTrack[]>('/library')
 export const getCollections = () => request<CollectionOption[]>('/collections')
+
+export class ImportRejected extends Error {}
+
+export async function importLibrary(onEvent: (event: ImportProgress) => void, signal: AbortSignal): Promise<ImportSummary> {
+  const response = await checkedResponse('/import', {
+    method: 'POST', signal, headers: { Accept: 'application/x-ndjson' },
+  })
+  const reader = response.body?.getReader()
+  if (!reader) throw new Error('The import response could not be read.')
+
+  const decoder = new TextDecoder()
+  let buffer = ''
+  try {
+    while (true) {
+      const { value, done } = await reader.read()
+      buffer += done ? decoder.decode() + '\n' : decoder.decode(value, { stream: true })
+      let newline = buffer.indexOf('\n')
+      while (newline !== -1) {
+        const line = buffer.slice(0, newline).trim()
+        buffer = buffer.slice(newline + 1)
+        if (line) {
+          const event = JSON.parse(line) as ImportEvent
+          if (event.stage === 'error') throw new ImportRejected(event.message)
+          if (event.stage === 'done') return event.summary
+          onEvent(event)
+        }
+        newline = buffer.indexOf('\n')
+      }
+      if (done) throw new Error('The import ended without a result.')
+    }
+  } finally {
+    await reader.cancel().catch(() => undefined)
+    reader.releaseLock()
+  }
+}
+
 export const searchCatalog = (q: string, signal?: AbortSignal) =>
   request<CatalogTrack[]>(`/catalog/search?${new URLSearchParams({ q })}`, { signal })
 export const addTrack = (spotify_track_id: string, collection: string) =>

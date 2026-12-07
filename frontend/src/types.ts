@@ -1,6 +1,22 @@
 export type SavedTrack = { id: number; spotify_track_id: string; track_name: string; artists: string; collection: string; energy: number | null; danceability: number | null; valence: number | null; tempo: number | null; acousticness: number | null; instrumentalness: number | null; liveness: number | null; loudness: number | null; speechiness: number | null; key_value: number | null; mode_value: number | null; added_at: string }
 export type CatalogTrack = { spotify_track_id: string; track_name: string; artists: string; energy: number | null; danceability: number | null; already_saved: boolean }
 export type CollectionOption = { name: string; track_count: number }
+export type ImportProgress = {
+  stage: 'spotify' | 'features' | 'saving'
+  done: number
+  total: number | null
+  message: string
+}
+export type ImportSummary = {
+  found: number
+  added: number
+  already_saved: number
+  skipped_no_features: number
+  catalog_added: number
+  seconds: { spotify: number; cache_lookup: number; batch: number; fallback: number; store: number; total: number }
+}
+export type ImportEvent = ImportProgress | { stage: 'done'; summary: ImportSummary } | { stage: 'error'; message: string }
+
 export const emptyFilters: ReportFilters = {
   collection: '', minEnergy: '', maxEnergy: '', minDanceability: '', maxDanceability: '',
 }

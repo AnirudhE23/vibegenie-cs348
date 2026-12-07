@@ -163,7 +163,10 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
           ) : (
             <section className="load-state">
               <h2>{profile.total_tracks === 0 ? 'Your library is empty' : 'More tracks needed'}</h2>
-              <p>{profile.total_tracks === 0 ? 'Add tracks to your library to get personalized recommendations.' : profile.reason}</p>
+              <p>{profile.total_tracks === 0
+                ? (mode === 'spotify' ? 'Import or add tracks in My Library to get personalized recommendations.'
+                  : 'Add tracks to your library to get personalized recommendations.')
+                : profile.reason}</p>
               <button type="button" onClick={onOpenLibrary}>Go to My Library</button>
             </section>
           )}

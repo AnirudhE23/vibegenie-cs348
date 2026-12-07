@@ -1,15 +1,20 @@
 """Stage 2 library API."""
 
+import json
+import logging
 from contextlib import asynccontextmanager
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
-from fastapi.responses import JSONResponse
+from anyio import CancelScope
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from psycopg2 import Error as DatabaseError
+from starlette.concurrency import run_in_threadpool
 
+import import_service
 import library_db
 import recommendations_service
 from spotify_auth import (
@@ -17,6 +22,8 @@ from spotify_auth import (
     get_spotify_client, router as auth_router,
 )
 from spotify_utils import create_playlist_from_recommendations
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
@@ -157,6 +164,34 @@ def save_recommendations(body: RecommendationPlaylistBody, spotify=Depends(get_s
     if not result["success"]:
         raise HTTPException(502, result["error"])
     return result
+
+
+async def _import_events(request, events):
+    try:
+        while not await request.is_disconnected():
+            event = await run_in_threadpool(next, events, None)
+            if event is None:
+                return
+            yield json.dumps(event) + "\n"
+    except Exception as error:
+        logger.warning("Spotify import failed (%s).", type(error).__name__)
+        yield json.dumps({
+            "stage": "error", "message": "Could not import your Spotify library. Please try again.",
+        }) + "\n"
+    finally:
+        with CancelScope(shield=True):
+            await run_in_threadpool(events.close)
+
+
+@app.post("/api/import", dependencies=[Depends(check_session_action_origin)])
+def import_library(request: Request, spotify=Depends(get_spotify_client)):
+    user_id = request.session["user_id"]
+    events = import_service.run(spotify, user_id, request.session.get("display_name") or user_id)
+    return StreamingResponse(
+        _import_events(request, events),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
 
 
 frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"

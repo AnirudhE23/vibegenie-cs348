@@ -16,6 +16,8 @@ The table uses sticky headings within a keyboard-focusable scroll region. Song i
 
 My Library loads saved tracks and collection choices through the API. Add track, edit collection, and remove use native modal dialogs with focus containment, labelled fields, pending states, and inline errors. Collection inputs accept existing options or a new name. Successful writes reload the library and collection options. Loading, retry, empty, and success feedback belong to the library surface.
 
+Spotify import uses an inline panel. The empty library offers import first and the catalog as a secondary action. A populated library offers sync beside Add track. The panel uses a labelled amber progress bar, announces progress and errors, and keeps the completion summary above the refreshed table. Demo sessions use the existing library empty state.
+
 Library search matches song or artist within the loaded saved tracks. Sort choices include recently added, song A–Z, artist A–Z, and highest energy. Matching counts and a no-results recovery message accompany search.
 
 Library Report loads collection choices, matching rows, and aggregate statistics from the API. Submitted filters live in App and survive tab switching. Draft edits apply on Run report. Reset reruns the report with empty filters. Loading, empty, validation, and retry states use the same library feedback patterns.

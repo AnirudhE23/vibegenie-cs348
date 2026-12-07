@@ -139,6 +139,11 @@ function LibraryWorkspace({ error, mode }: { error: string; mode: SessionUser['m
   const [openedRecommendations, setOpenedRecommendations] = useState(false)
   const [recommendations, setRecommendations] = useState<RecommendationResult | null>(null)
 
+  function openRecommendations() {
+    setOpenedRecommendations(true)
+    setActiveTab('recommendations')
+  }
+
   return (
     <div className="workspace">
       <nav className="tabs" aria-label="Library views">
@@ -146,15 +151,17 @@ function LibraryWorkspace({ error, mode }: { error: string; mode: SessionUser['m
         <button aria-current={activeTab === 'report' ? 'page' : undefined} onClick={() => setActiveTab('report')}>Library Report</button>
         <button
           aria-current={activeTab === 'recommendations' ? 'page' : undefined}
-          onClick={() => {
-            setOpenedRecommendations(true)
-            setActiveTab('recommendations')
-          }}
+          onClick={openRecommendations}
         >Recommendations</button>
       </nav>
       <main id="library-content" tabIndex={-1}>
         {error && <p className="error-message" role="alert">{error}</p>}
-        {activeTab === 'library' && <LibraryScreen />}
+        <div hidden={activeTab !== 'library'}>
+          <LibraryScreen mode={mode} onOpenRecommendations={() => {
+            openRecommendations()
+            document.getElementById('library-content')?.focus()
+          }} />
+        </div>
         {activeTab === 'report' && <ReportScreen filters={reportFilters} onApply={setReportFilters} />}
         {openedRecommendations && (
           <div hidden={activeTab !== 'recommendations'}>

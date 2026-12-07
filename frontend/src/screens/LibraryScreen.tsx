@@ -1,14 +1,19 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { getCollections, getLibrary } from '../api'
+import type { SessionUser } from '../api'
 import { AddTrackDialog } from '../components/AddTrackDialog'
 import { ConfirmDialog } from '../components/ConfirmDialog'
 import { EditCollectionDialog } from '../components/EditCollectionDialog'
+import { ImportPanel } from '../components/ImportPanel'
 import { TrackTable } from '../components/TrackTable'
 import type { CollectionOption, SavedTrack } from '../types'
 
 type OpenDialog = { kind: 'add' } | { kind: 'edit' | 'remove'; track: SavedTrack }
 
-export function LibraryScreen() {
+export function LibraryScreen({ mode, onOpenRecommendations }: {
+  mode: SessionUser['mode']
+  onOpenRecommendations: () => void
+}) {
   const [tracks, setTracks] = useState<SavedTrack[]>([])
   const [collections, setCollections] = useState<CollectionOption[]>([])
   const [loading, setLoading] = useState(true)
@@ -17,6 +22,11 @@ export function LibraryScreen() {
   const [dialog, setDialog] = useState<OpenDialog | null>(null)
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState('recent')
+  const [importOpen, setImportOpen] = useState(false)
+  const libraryRequest = useRef(0)
+  const syncButton = useRef<HTMLButtonElement>(null)
+
+  const emptySpotifyLibrary = mode === 'spotify' && !loading && !error && tracks.length === 0
 
   const query = search.trim().toLocaleLowerCase()
   const visibleTracks = tracks.filter(track =>
@@ -26,46 +36,67 @@ export function LibraryScreen() {
   if (sort === 'artist') visibleTracks.sort((a, b) => (a.artists ?? '').localeCompare(b.artists ?? ''))
   if (sort === 'energy') visibleTracks.sort((a, b) => (b.energy ?? -1) - (a.energy ?? -1))
 
-  const load = useCallback(async () => {
-    setLoading(true)
-    setError('')
-    try {
-      const [rows, options] = await Promise.all([getLibrary(), getCollections()])
+  const load = useCallback(() => {
+    const current = ++libraryRequest.current
+    return Promise.all([getLibrary(), getCollections()]).then(([rows, options]) => {
+      if (current !== libraryRequest.current) return
       setTracks(rows)
       setCollections(options)
-    } catch (error) {
-      setError((error as Error).message)
-    } finally { setLoading(false) }
+      setError('')
+    }).catch(error => {
+      if (current === libraryRequest.current) setError((error as Error).message)
+    }).finally(() => {
+      if (current === libraryRequest.current) setLoading(false)
+    })
   }, [])
 
   useEffect(() => {
-    let active = true
-    Promise.all([getLibrary(), getCollections()]).then(([rows, options]) => {
-      if (active) {
-        setTracks(rows)
-        setCollections(options)
-      }
-    }).catch(error => {
-      if (active) setError((error as Error).message)
-    }).finally(() => { if (active) setLoading(false) })
-    return () => { active = false }
-  }, [])
+    void load()
+    return () => { libraryRequest.current += 1 }
+  }, [load])
+
+  function reload() {
+    setLoading(true)
+    setError('')
+    void load()
+  }
 
   function saved(message: string) {
     setDialog(null)
     setNotice(message)
-    void load()
+    reload()
   }
 
   return <>
-    <div className="page-heading">
+    <div className="page-heading library-heading">
       <div><h1>My Library</h1><p>Your saved tracks. The starting point for your next discovery.</p></div>
-      <button className="primary" disabled={loading || !!error} onClick={() => setDialog({ kind: 'add' })}>+ Add track</button>
+      <div className="library-heading-actions">
+        {mode === 'spotify' && !loading && !error && tracks.length > 0 &&
+          <button ref={syncButton} aria-expanded={importOpen} onClick={() => setImportOpen(true)}
+            disabled={importOpen}>Sync from Spotify</button>}
+        {!emptySpotifyLibrary &&
+          <button className="primary" disabled={loading || !!error} onClick={() => setDialog({ kind: 'add' })}>+ Add track</button>}
+      </div>
     </div>
     {notice && <p className="notice" role="status">{notice}</p>}
-    {error ? <div className="load-state" role="alert"><p>{error}</p><button onClick={() => void load()}>Retry</button></div>
+    {mode === 'spotify' && (importOpen || emptySpotifyLibrary) && <ImportPanel
+      empty={tracks.length === 0}
+      focusOnOpen={importOpen}
+      onAddTrack={() => setDialog({ kind: 'add' })}
+      onComplete={() => {
+        setImportOpen(true)
+        void load()
+      }}
+      onDismiss={() => {
+        setImportOpen(false)
+        requestAnimationFrame(() => syncButton.current?.focus())
+      }}
+      onOpenRecommendations={onOpenRecommendations}
+    />}
+    {error ? <div className="load-state" role="alert"><p>{error}</p><button onClick={reload}>Retry</button></div>
       : loading ? <div className="load-state" role="status">Loading your library...</div>
-      : tracks.length === 0 ? <div className="load-state"><h2>Your library is empty</h2><p>Add a track from the catalog to start your collection.</p></div>
+      : tracks.length === 0 ? (mode === 'demo' &&
+        <div className="load-state"><h2>Your library is empty</h2><p>Add a track from the catalog to start your collection.</p></div>)
       : <section className="table-panel" aria-label="Library tracks">
         <div className="panel-heading"><h2>Saved tracks <span className="count">{tracks.length}</span></h2><span>{collections.length} collections</span></div>
         <div className="library-toolbar">
