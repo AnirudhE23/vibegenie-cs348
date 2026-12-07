@@ -19,11 +19,15 @@ export type RecommendationProfile = {
   top_tracks: { track_id: string; track_name: string; artists: string; collection: string }[]
 }
 
+export const energyPreferences = ['Match My Taste', 'High Energy', 'Medium Energy', 'Low Energy', 'Mixed'] as const
+export type EnergyPreference = typeof energyPreferences[number]
+
 export type RecommendationOptions = {
   n: number
   quick_mode: boolean
   selected_moods: string[]
   diversity_level: number
+  energy_preference: EnergyPreference
 }
 
 export type RecommendationTrack = {

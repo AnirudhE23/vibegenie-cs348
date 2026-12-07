@@ -1,6 +1,7 @@
 """Adapt the existing recommendation engine to the library API."""
 
 import math
+from itertools import islice, zip_longest
 from threading import Lock
 
 import numpy as np
@@ -109,7 +110,42 @@ def get_profile(user_id):
     })
 
 
-def generate(user_id, n, quick_mode, selected_moods, diversity_level):
+def _filter_by_energy(results, preference, n):
+    if not results:
+        return []
+
+    def catalog_energy(cursor):
+        cursor.execute(
+            "SELECT spotify_track_id, energy FROM tracks WHERE spotify_track_id = ANY(%s)",
+            ([track["track_id"] for track in results],),
+        )
+        return {row["spotify_track_id"]: row["energy"] for row in cursor.fetchall()}
+
+    def similarity(track):
+        score = track.get("similarity_score")
+        return score if score is not None and math.isfinite(score) else -math.inf
+
+    energies = library_db.execute(catalog_energy)
+    bands = {"High Energy": [], "Medium Energy": [], "Low Energy": []}
+    for track in sorted(results, key=similarity, reverse=True):
+        energy = energies.get(track["track_id"])
+        if energy is None or not math.isfinite(energy):
+            continue
+        if energy > 0.7:
+            band = "High Energy"
+        elif energy >= 0.4:
+            band = "Medium Energy"
+        else:
+            band = "Low Energy"
+        bands[band].append(track)
+
+    if preference != "Mixed":
+        return bands[preference][:n]
+    rotation = (track for round_tracks in zip_longest(*bands.values()) for track in round_tracks if track)
+    return sorted(islice(rotation, n), key=similarity, reverse=True)
+
+
+def generate(user_id, n, quick_mode, selected_moods, diversity_level, energy_preference="Match My Taste"):
     rows = library_db.list_feature_rows(user_id)
     frame = _feature_frame(rows)
     if len(frame) < 3:
@@ -124,7 +160,8 @@ def generate(user_id, n, quick_mode, selected_moods, diversity_level):
             "energy_preference": "Match My Taste",
             "taste_analysis": analysis,
         }
-        recommendations, error = engine.get_recommendations(frame, n, quick_mode, preferences)
+        candidate_count = n if energy_preference == "Match My Taste" else min(n * 3, 150)
+        recommendations, error = engine.get_recommendations(frame, candidate_count, quick_mode, preferences)
     if error:
         raise HTTPException(503, "Could not generate recommendations. Please retry.")
 
@@ -138,7 +175,12 @@ def generate(user_id, n, quick_mode, selected_moods, diversity_level):
         result["spotify_url"] = f"https://open.spotify.com/track/{track_id}"
         results.append(result)
 
+    reason = "Fewer tracks matched these recommendation options."
+    if energy_preference != "Match My Taste":
+        results = _filter_by_energy(results, energy_preference, n)
+        reason = "Fewer tracks in the candidate list matched your energy preference."
+
     return _json_values({
         "recommendations": results,
-        "reason": "Fewer tracks matched these recommendation options." if len(results) < n else None,
+        "reason": reason if len(results) < n else None,
     })

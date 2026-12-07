@@ -27,3 +27,5 @@ While editing, a Changes not applied message distinguishes draft inputs from dis
 Recommendations uses the existing workspace and tab navigation. The profile leads with library counts, listening patterns, and a mood breakdown. Mood percentages use labeled values and slim indigo bars. The options panel uses native checkboxes, a range control, and a number field. On narrow screens, insights and settings stack, and numbered results place track details above their mood and Spotify link.
 
 Generated lists stay available across tab switches. Loading and recoverable errors appear next to the relevant action, and completed generation moves keyboard focus to the results heading. The results header links directly to the export controls. CSV download appears for either session mode. Demo sessions show a Spotify connect link in place of playlist controls.
+
+Energy Preference is a native select in the settings row. Filtered results identify the applied preference near the track count, and a short note explains when fewer tracks match.

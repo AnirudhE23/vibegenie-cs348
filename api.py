@@ -56,6 +56,7 @@ class AddTrackBody(CollectionBody):
 
 
 Mood = Literal["High Energy", "Chill", "Focus", "Emotional", "Party", "Medium Energy"]
+EnergyPreference = Literal["Match My Taste", "High Energy", "Medium Energy", "Low Energy", "Mixed"]
 SpotifyTrackId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9]{22}$")]
 
 
@@ -66,6 +67,7 @@ class RecommendationBody(BaseModel):
     quick_mode: bool = True
     selected_moods: list[Mood] = Field(default_factory=list, max_length=6)
     diversity_level: float = Field(default=0.3, ge=0, le=1, allow_inf_nan=False)
+    energy_preference: EnergyPreference = "Match My Taste"
 
 
 class RecommendationPlaylistBody(BaseModel):
@@ -143,7 +145,7 @@ def recommendation_profile(user_id: CurrentUser):
 @app.post("/api/recommendations")
 def recommend(body: RecommendationBody, user_id: CurrentUser):
     return recommendations_service.generate(
-        user_id, body.n, body.quick_mode, body.selected_moods, body.diversity_level,
+        user_id, body.n, body.quick_mode, body.selected_moods, body.diversity_level, body.energy_preference,
     )
 
 

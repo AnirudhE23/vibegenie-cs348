@@ -3,7 +3,8 @@ import type { FormEvent } from 'react'
 import { createPlaylist, getProfile, getRecommendations } from '../api'
 import type { SessionUser } from '../api'
 import { toCsv } from '../toCsv'
-import type { PlaylistResult, RecommendationProfile, RecommendationResult, RecommendationTrack } from '../types'
+import { energyPreferences } from '../types'
+import type { EnergyPreference, PlaylistResult, RecommendationProfile, RecommendationResult, RecommendationTrack } from '../types'
 
 type Props = {
   active: boolean
@@ -23,6 +24,8 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
   const [selected, setSelected] = useState<string[] | null>(null)
   const [amount, setAmount] = useState('20')
   const [diversity, setDiversity] = useState(0.3)
+  const [energyPreference, setEnergyPreference] = useState<EnergyPreference>('Match My Taste')
+  const [appliedEnergy, setAppliedEnergy] = useState<EnergyPreference>('Match My Taste')
   const [quick, setQuick] = useState(true)
   const [generating, setGenerating] = useState(false)
   const [generateError, setGenerateError] = useState('')
@@ -57,7 +60,9 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
     try {
       onResults(await getRecommendations({
         n: Number(amount), quick_mode: quick, selected_moods: selectedMoods, diversity_level: diversity,
+        energy_preference: energyPreference,
       }))
+      setAppliedEnergy(energyPreference)
     } catch (error) {
       setGenerateError((error as Error).message)
     } finally {
@@ -138,6 +143,12 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
                     <input type="number" min="5" max="50" required value={amount}
                       onChange={event => setAmount(event.currentTarget.value)} />
                   </label>
+                  <label className="recommendation-field">
+                    <span>Energy Preference</span>
+                    <select value={energyPreference} onChange={event => setEnergyPreference(event.currentTarget.value as EnergyPreference)}>
+                      {energyPreferences.map(preference => <option key={preference}>{preference}</option>)}
+                    </select>
+                  </label>
                   <label className="recommendation-check quick-mode">
                     <input type="checkbox" checked={quick} onChange={event => setQuick(event.target.checked)}
                       aria-describedby="quick-mode-hint" />
@@ -164,7 +175,9 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
           <div className="panel-heading">
             <h2 id="recommendation-results" tabIndex={-1} ref={resultHeading}>Results</h2>
             <div className="recommendation-results-actions">
-              <span role="status">{results.recommendations.length} tracks</span>
+              <span role="status">
+                {results.recommendations.length} tracks{appliedEnergy !== 'Match My Taste' && ` · ${appliedEnergy}`}
+              </span>
               {results.recommendations.length > 0 && <a href="#recommendation-export">Jump to save and export</a>}
             </div>
           </div>

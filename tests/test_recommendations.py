@@ -1,4 +1,5 @@
 from unittest.mock import Mock
+from uuid import uuid4
 
 import pytest
 from fastapi import HTTPException
@@ -102,3 +103,57 @@ def test_model_failure_returns_503(client, monkeypatch):
 
     monkeypatch.setattr(recommendations_service, "_load_engine", unavailable)
     assert client.get("/api/recommendations/profile").status_code == 503
+
+
+def test_energy_preference_boundaries_rotation_and_default(client, copied_tracks, monkeypatch):
+    prefix = f"vgtest_{uuid4().hex}_"
+    candidates = [
+        ("high_a", 0.95, 0.98), ("high_b", 0.71, 0.97), ("high_c", 0.9, 0.96),
+        ("medium_upper", 0.7, 0.90), ("medium_lower", 0.4, 0.89),
+        ("low", 0.39, 0.80), ("unknown", None, 1.0),
+    ]
+    catalog_rows = [(prefix + name, energy) for name, energy, _ in candidates]
+
+    def insert(cursor):
+        cursor.executemany("INSERT INTO tracks (spotify_track_id, energy) VALUES (%s, %s)", catalog_rows)
+
+    def delete(cursor):
+        cursor.execute("DELETE FROM tracks WHERE spotify_track_id = ANY(%s)", ([row[0] for row in catalog_rows],))
+
+    def rankings(frame, n, quick_mode, preferences):
+        assert preferences["energy_preference"] == "Match My Taste"
+        return [
+            {"track_id": prefix + name, "similarity_score": score}
+            for name, _, score in candidates[:n]
+        ], None
+
+    engine = Mock()
+    engine.recommender.analyze_user_music_taste.return_value = {"mood_statistics": {"Chill": {}}}
+    engine.get_recommendations.side_effect = rankings
+    monkeypatch.setattr(recommendations_service, "_load_engine", lambda: engine)
+    library_db.execute(insert)
+    try:
+        omitted = client.post("/api/recommendations", json={"n": 5})
+        explicit = client.post("/api/recommendations", json={"n": 5, "energy_preference": "Match My Taste"})
+        assert omitted.status_code == explicit.status_code == 200
+        assert omitted.content == explicit.content
+        assert engine.get_recommendations.call_args.args[1] == 5
+        assert [row["track_id"] for row in omitted.json()["recommendations"]] == [row[0] for row in catalog_rows[:5]]
+
+        expected_bands = {
+            "High Energy": ["high_a", "high_b", "high_c"],
+            "Medium Energy": ["medium_upper", "medium_lower"],
+            "Low Energy": ["low"],
+            "Mixed": ["high_a", "high_b", "medium_upper", "medium_lower", "low"],
+        }
+        for preference, expected in expected_bands.items():
+            response = client.post("/api/recommendations", json={"n": 5, "energy_preference": preference})
+            assert response.status_code == 200
+            result = response.json()
+            assert [row["track_id"] for row in result["recommendations"]] == [prefix + name for name in expected]
+            assert bool(result["reason"]) == (len(expected) < 5)
+            assert engine.get_recommendations.call_args.args[1] == 15
+
+        assert client.post("/api/recommendations", json={"energy_preference": "Unknown"}).status_code == 422
+    finally:
+        library_db.execute(delete)

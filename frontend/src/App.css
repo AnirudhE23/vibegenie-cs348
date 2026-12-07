@@ -108,11 +108,11 @@ tbody tr:hover .song-column, tbody tr:hover .actions { background: var(--bg-tert
 .recommendation-check { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 14px; }
 .recommendation-check input { width: 16px; height: 16px; flex: none; margin: 0; }
 .recommendation-check small, .recommendation-field small { color: var(--text-secondary); font-size: 12px; }
-.recommendation-settings { display: grid; grid-template-columns: 1.2fr .8fr 1fr; align-items: start; gap: 16px 24px; margin: 16px 0 20px; }
+.recommendation-settings { display: grid; grid-template-columns: 1.2fr .75fr 1fr 1fr; align-items: start; gap: 16px 24px; margin: 16px 0 20px; }
 .recommendation-field { display: grid; min-width: 0; gap: 8px; font-size: 14px; }
 .recommendation-field > span { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
 .recommendation-field output { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
-.recommendation-field input:not([type="range"]) {
+.recommendation-field :is(select, input:not([type="range"])) {
   min-height: 44px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border-color);
   border-radius: 6px; color: var(--text-primary); background: var(--bg-primary);
 }
