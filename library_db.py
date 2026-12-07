@@ -92,15 +92,18 @@ def list_library(user):
 
 
 def search_catalog(user, q, limit):
+    literal = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{literal}%"
+
     def query(cursor):
         cursor.execute(
             """SELECT t.spotify_track_id, t.track_name, t.artists,
                       t.energy, t.danceability, (ut.id IS NOT NULL) AS already_saved
                FROM tracks t LEFT JOIN user_tracks ut
                  ON ut.spotify_track_id = t.spotify_track_id AND ut.spotify_user_id = %s
-               WHERE t.track_name ILIKE %s OR t.artists ILIKE %s
+               WHERE t.track_name ILIKE %s ESCAPE CHR(92) OR t.artists ILIKE %s ESCAPE CHR(92)
                ORDER BY t.popularity DESC NULLS LAST, t.spotify_track_id LIMIT %s""",
-            (user, f"%{q}%", f"%{q}%", limit),
+            (user, pattern, pattern, limit),
         )
         return cursor.fetchall()
     return execute(query)

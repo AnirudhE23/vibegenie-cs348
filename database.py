@@ -2,6 +2,7 @@ import psycopg2
 import psycopg2.extras
 import pandas as pd
 from typing import List, Dict, Optional, Tuple
+from ipaddress import ip_address
 import os
 from dotenv import load_dotenv
 from urllib.parse import urlparse
@@ -31,6 +32,14 @@ class DatabaseManager:
                 'user': os.getenv('DB_USER'),
                 'password': os.getenv('DB_PASSWORD')
             }
+        host = self.connection_params['host']
+        if host and not host.startswith('/'):
+            try:
+                local = ip_address(host).is_loopback
+            except ValueError:
+                local = host.rstrip('.').lower() == 'localhost'
+            if not local:
+                self.connection_params['sslmode'] = 'require'
     
     def get_connection(self):
         """Get a database connection"""
