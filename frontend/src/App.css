@@ -85,7 +85,76 @@ tbody tr:hover .song-column, tbody tr:hover .actions { background: var(--bg-tert
 .landing-actions a[aria-disabled] { cursor: not-allowed; border-style: dashed; }
 .landing-actions a:not([aria-disabled]):hover { background: var(--primary-color); color: var(--bg-primary); }
 
+.recommendations h2 { font-size: 16px; line-height: 1.35; margin: 0 0 16px; }
+.recommendations > :is(.table-panel, .filter-panel, .load-state) { margin-bottom: 24px; }
+.recommendations a { color: var(--primary-color); text-underline-offset: 3px; }
+.recommendations button { min-height: 44px; }
+.recommendations button.primary:not(:disabled):hover { color: var(--bg-primary); }
+.recommendations input:where([type="checkbox"], [type="range"]) { accent-color: var(--primary-color); }
+.recommendation-insights { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); }
+.recommendation-insights > section, .recommendation-options, .recommendation-export { padding: 24px; }
+.recommendation-insights > section + section { border-left: 1px solid var(--border-color); }
+.listening-list, .mood-breakdown, .recommendation-top ul { margin: 0; padding: 0; list-style: none; }
+.listening-list { display: grid; gap: 15px; }
+.listening-list strong, .recommendation-top strong { font-size: 14px; }
+.mood-breakdown { display: grid; gap: 12px; font-size: 13px; }
+.mood-breakdown li > div { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 5px; }
+.mood-breakdown li > div > :last-child { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.mood-meter { display: block; height: 4px; background: var(--bg-tertiary); border-radius: 3px; overflow: hidden; }
+.mood-meter > span { display: block; height: 100%; background: var(--primary-color); }
+.recommendations fieldset { margin: 0; border: 0; padding: 0; min-width: 0; }
+.recommendations legend { padding: 0; margin-bottom: 6px; font-weight: 600; font-size: 14px; }
+.mood-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 20px; }
+.recommendation-check { display: flex; align-items: center; gap: 9px; min-height: 44px; font-size: 14px; }
+.recommendation-check input { width: 16px; height: 16px; flex: none; margin: 0; }
+.recommendation-check small, .recommendation-field small { color: var(--text-secondary); font-size: 12px; }
+.recommendation-settings { display: grid; grid-template-columns: 1.2fr .8fr 1fr; align-items: start; gap: 16px 24px; margin: 16px 0 20px; }
+.recommendation-field { display: grid; min-width: 0; gap: 8px; font-size: 14px; }
+.recommendation-field > span { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; }
+.recommendation-field output { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.recommendation-field input:not([type="range"]) {
+  min-height: 44px; min-width: 0; padding: 8px 12px; border: 1px solid var(--border-color);
+  border-radius: 6px; color: var(--text-primary); background: var(--bg-primary);
+}
+.recommendation-field input[type="range"] { width: 100%; min-height: 28px; margin-inline: 0; }
+.quick-mode small { display: block; margin-top: 3px; }
+.recommendation-results h2, .recommendation-export h2 { margin: 0; }
+.recommendation-results .panel-heading { flex-wrap: wrap; }
+.recommendation-results-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; font-size: 13px; color: var(--text-secondary); }
+.recommendation-results-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.recommendation-result-note { padding: 0 24px 18px; }
+.recommendation-list { margin: 0; padding: 0; list-style-position: inside; }
+.recommendation-list > li { padding: 14px 24px; border-top: 1px solid var(--border-color); }
+.recommendation-list > li::marker { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+.recommendation-track {
+  display: inline-grid; vertical-align: top; width: calc(100% - 38px); margin-left: 8px;
+  grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 6px 18px; overflow-wrap: anywhere;
+}
+.recommendation-track a, .recommendation-export a { line-height: 1.4; font-size: 13px; }
+.recommendation-track a { display: inline-flex; align-items: center; min-height: 44px; }
+.recommendation-export-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.playlist-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 20px; }
+.playlist-fields .recommendation-field { flex: 1; min-width: min(100%, 16rem); }
+.playlist-result, .recommendation-profile-notes { display: grid; gap: 8px; }
+.playlist-result { margin-top: 16px; }
+.recommendation-top li { margin-top: 10px; }
+.recommendation-profile-notes { margin-top: 24px; overflow-wrap: anywhere; }
+.recommendation-model { color: var(--text-muted); font-size: 12px; }
+
+@media (max-width: 760px) {
+  .recommendation-insights, .recommendation-settings { grid-template-columns: 1fr; }
+  .recommendation-insights > section, .recommendation-options, .recommendation-export { padding: 18px 16px; }
+  .recommendation-insights > section + section { border-left: 0; border-top: 1px solid var(--border-color); }
+  .mood-options { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+  .recommendation-result-note { padding-inline: 16px; }
+  .recommendation-list > li { padding-inline: 16px; }
+  .recommendation-track { grid-template-columns: minmax(0, 1fr) auto; justify-items: start; gap: 5px 12px; }
+  .recommendation-track > div { grid-column: 1/-1; }
+}
+
 @media (max-width: 600px) {
+  .tabs { flex-wrap: wrap; gap: 0 14px; }
+  .tabs button { font-size: 13px; }
   .header-inner:has(.session-controls) { min-height: 68px; }
   .session-controls { gap: 8px; }
   .landing-actions > * { width: 100%; }

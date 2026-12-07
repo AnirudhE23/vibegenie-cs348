@@ -21,3 +21,9 @@ Library search matches song or artist within the loaded saved tracks. Sort choic
 Library Report loads collection choices, matching rows, and aggregate statistics from the API. Submitted filters live in App and survive tab switching. Draft edits apply on Run report. Reset reruns the report with empty filters. Loading, empty, validation, and retry states use the same library feedback patterns.
 
 While editing, a Changes not applied message distinguishes draft inputs from displayed results. A separate applied-filter summary records the query behind the current result. Reversed ranges are rejected before submission while preserving the last valid results.
+
+## Recommendations
+
+Recommendations uses the existing workspace and tab navigation. The profile leads with library counts, listening patterns, and a mood breakdown. Mood percentages use labeled values and slim indigo bars. The options panel uses native checkboxes, a range control, and a number field. On narrow screens, insights and settings stack, and numbered results place track details above their mood and Spotify link.
+
+Generated lists stay available across tab switches. Loading and recoverable errors appear next to the relevant action, and completed generation moves keyboard focus to the results heading. The results header links directly to the export controls. CSV download appears for either session mode. Demo sessions show a Spotify connect link in place of playlist controls.

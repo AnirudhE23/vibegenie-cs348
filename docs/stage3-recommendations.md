@@ -16,7 +16,7 @@ The React app will use three endpoints to run the existing recommender. The API 
 3. Show the distinction between demo and Spotify mode. Demo users can generate recommendations. Test playlist creation with a connected account during the end-to-end rehearsal.
 4. For the implementation explanation, show `library_db.list_feature_rows` and `recommendations_service._load_engine`. The model loads on the first profile or generation request. Generation shares the load lock, and no training happens on web requests. The candidate pool still comes from saved model artifacts. The user's library shapes the recommendations.
 
-The Recommendations tab and CSV export are Step 3.2. The API can be rehearsed now through the FastAPI docs.
+The API can also be rehearsed through the FastAPI docs. Step 3.2 adds the user-facing flow below.
 
 ## Verification and timing
 
@@ -27,3 +27,15 @@ Two direct legacy calls using the same demo library and settings returned differ
 One local run measured 6.673 s for the first profile, 0.176 s for the next profile, 1.428 s for warm quick generation, and 1.053 s for warm full generation. These are individual measurements with the demo library, not a comparison of the two modes over multiple trials. API module import was 2.437 s before this step and 2.261 s with the new routes in separate processes. Neither import loaded TensorFlow. Cloud Run timing is still to be measured.
 
 Pytest passed 15 tests. Database writes were limited to throwaway fixtures, and Spotify playlist creation was mocked. The suite reported the existing Starlette TestClient warning and two scikit-learn version warnings for saved scalers. No model artifacts were changed.
+
+## Step 3.2 recording walkthrough
+
+1. Open **Recommendations** from the demo library. Show the saved-track and audio-feature counts, listening patterns, mood percentages, and the track count behind each mood. The first visit may show the model-loading message.
+2. Point out the defaults: all of the listener's moods selected, diversity **0.3**, **20 songs**, and **Quick mode** on. Select **Generate** and show the numbered results and Spotify links. Switch to **Library Report**, then back, to show the same results and settings.
+3. Change the song count to **5**, turn **Quick mode** off, and generate again. Show a **Similar to** line. Expand **Top tracks used** below export and point out the model facts.
+4. Select **Download CSV** and open `ai_music_recommendations.csv`. Show that it has the same rows, including the Spotify URLs. The browser generates the file from the displayed results and prefixes spreadsheet formula-like values with an apostrophe.
+5. In demo mode, point out **Connect with Spotify to save playlists**. In a connected session, generate a list and use **Save as Spotify playlist** with **Make public** off. Check the created playlist link, privacy, and counts. If Spotify adds only part of the list, show the skipped or failed count.
+
+Playwright exercised the screen at 1280 px and 375 px. Against the read-only Neon demo, it generated 20 quick-mode tracks, kept the results across tab switches, generated five full-mode tracks with source names, and downloaded the CSV. A mocked Spotify session covered private playlist defaults, failure and retry, and a partial save result. The browser also verified the empty and insufficient-track states, the CSV byte-order mark, quoted multiline titles, and formula escaping. Live playlist creation still needs a connected test account.
+
+For local Windows rehearsal, launch the API with `$env:PYTHONIOENCODING = 'utf-8'` in the Uvicorn terminal. The model's console progress output can fail in a non-UTF-8 terminal. The browser verification used UTF-8 for the local API process.

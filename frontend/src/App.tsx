@@ -3,9 +3,10 @@ import { getMe, logOut, sessionExpiredEvent, startDemo } from './api'
 import type { SessionUser } from './api'
 import { LandingScreen } from './screens/LandingScreen'
 import { LibraryScreen } from './screens/LibraryScreen'
+import { RecommendationsScreen } from './screens/RecommendationsScreen'
 import { ReportScreen } from './screens/ReportScreen'
 import { emptyFilters } from './types'
-import type { ReportFilters } from './types'
+import type { RecommendationResult, ReportFilters } from './types'
 import './App.css'
 
 const authErrors = new Map([
@@ -124,7 +125,7 @@ function App() {
           </button>
         </main>
       ) : user ? (
-        <LibraryWorkspace key={user.user_id} error={error} />
+        <LibraryWorkspace key={user.user_id} error={error} mode={user.mode} />
       ) : (
         <LandingScreen busy={busy} error={error} onDemo={openDemo} />
       )}
@@ -132,19 +133,41 @@ function App() {
   )
 }
 
-function LibraryWorkspace({ error }: { error: string }) {
+function LibraryWorkspace({ error, mode }: { error: string; mode: SessionUser['mode'] }) {
   const [reportFilters, setReportFilters] = useState<ReportFilters>(emptyFilters)
-  const [activeTab, setActiveTab] = useState<'library' | 'report'>('library')
+  const [activeTab, setActiveTab] = useState<'library' | 'report' | 'recommendations'>('library')
+  const [openedRecommendations, setOpenedRecommendations] = useState(false)
+  const [recommendations, setRecommendations] = useState<RecommendationResult | null>(null)
 
   return (
     <div className="workspace">
       <nav className="tabs" aria-label="Library views">
         <button aria-current={activeTab === 'library' ? 'page' : undefined} onClick={() => setActiveTab('library')}>My Library</button>
         <button aria-current={activeTab === 'report' ? 'page' : undefined} onClick={() => setActiveTab('report')}>Library Report</button>
+        <button
+          aria-current={activeTab === 'recommendations' ? 'page' : undefined}
+          onClick={() => {
+            setOpenedRecommendations(true)
+            setActiveTab('recommendations')
+          }}
+        >Recommendations</button>
       </nav>
       <main id="library-content" tabIndex={-1}>
         {error && <p className="error-message" role="alert">{error}</p>}
-        {activeTab === 'library' ? <LibraryScreen /> : <ReportScreen filters={reportFilters} onApply={setReportFilters} />}
+        {activeTab === 'library' && <LibraryScreen />}
+        {activeTab === 'report' && <ReportScreen filters={reportFilters} onApply={setReportFilters} />}
+        {openedRecommendations && (
+          <div hidden={activeTab !== 'recommendations'}>
+            <RecommendationsScreen
+              active={activeTab === 'recommendations'} mode={mode}
+              results={recommendations} onResults={setRecommendations}
+              onOpenLibrary={() => {
+                setActiveTab('library')
+                document.getElementById('library-content')?.focus()
+              }}
+            />
+          </div>
+        )}
       </main>
       <footer className="app-footer">VibeGenie <span>Music discovery starts with your library.</span></footer>
     </div>

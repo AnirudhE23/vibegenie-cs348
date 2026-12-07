@@ -1,4 +1,7 @@
-import type { CatalogTrack, CollectionOption, ReportFilters, ReportResult, SavedTrack } from './types'
+import type {
+  CatalogTrack, CollectionOption, PlaylistResult, RecommendationOptions, RecommendationProfile,
+  RecommendationResult, ReportFilters, ReportResult, SavedTrack,
+} from './types'
 
 export type SessionUser = {
   user_id: string
@@ -34,6 +37,13 @@ const json = (method: string, body: unknown): RequestInit => ({
 export const getMe = (signal?: AbortSignal) => request<SessionUser>('/me', { signal, cache: 'no-store' })
 export const startDemo = () => request<SessionUser>('/auth/demo', { method: 'POST' })
 export const logOut = () => request<void>('/auth/logout', { method: 'POST' })
+
+export const getProfile = (signal: AbortSignal) =>
+  request<RecommendationProfile>('/recommendations/profile', { signal })
+export const getRecommendations = (options: RecommendationOptions) =>
+  request<RecommendationResult>('/recommendations', json('POST', options))
+export const createPlaylist = (name: string, is_public: boolean, track_ids: string[]) =>
+  request<PlaylistResult>('/recommendations/playlist', json('POST', { name, is_public, track_ids }))
 
 export const getLibrary = () => request<SavedTrack[]>('/library')
 export const getCollections = () => request<CollectionOption[]>('/collections')

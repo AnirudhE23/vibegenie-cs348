@@ -6,3 +6,40 @@ export const emptyFilters: ReportFilters = {
 }
 export type ReportFilters = { collection: string; minEnergy: string; maxEnergy: string; minDanceability: string; maxDanceability: string }
 export type ReportResult = { rows: SavedTrack[]; summary: { count: number; avg_energy: number | null; avg_danceability: number | null; avg_valence: number | null; avg_tempo: number | null } }
+
+export type RecommendationProfile = {
+  model: { total_songs: number; embedding_dim: number; model_type: string }
+  total_tracks: number
+  tracks_with_features: number
+  can_recommend: boolean
+  reason: string | null
+  listening_patterns: { type: string; mood?: string; percentage?: number; description: string }[]
+  moods: { mood: string; count: number; percentage: number }[]
+  style: string[]
+  top_tracks: { track_id: string; track_name: string; artists: string; collection: string }[]
+}
+
+export type RecommendationOptions = {
+  n: number
+  quick_mode: boolean
+  selected_moods: string[]
+  diversity_level: number
+}
+
+export type RecommendationTrack = {
+  track_id: string
+  track_name: string
+  artists: string
+  popularity: number | null
+  similarity_score: number | null
+  source_mood?: string
+  source_track?: string
+  source_artist?: string
+  spotify_url: string
+}
+
+export type RecommendationResult = { recommendations: RecommendationTrack[]; reason: string | null }
+export type PlaylistResult = {
+  playlist_info: { name: string; url: string; public: boolean }
+  stats: { tracks_added: number; tracks_skipped: number; tracks_failed: number }
+}
