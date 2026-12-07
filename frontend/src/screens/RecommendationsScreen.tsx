@@ -156,9 +156,11 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
                   </label>
                 </div>
               </fieldset>
-              <button className="primary" type="submit" disabled={generating}>{generating ? 'Generating…' : 'Generate'}</button>
+              <button className="primary" type="submit" disabled={generating}>
+                {generating ? 'Generating…' : 'Generate recommendations'}
+              </button>
               {generating && <span className="sr-only" role="status">Generating recommendations.</span>}
-              {generateError && <p className="error-message" role="alert">{generateError} Select Generate to retry.</p>}
+              {generateError && <p className="error-message" role="alert">{generateError}</p>}
             </form>
           ) : (
             <section className="load-state">
@@ -179,7 +181,8 @@ export function RecommendationsScreen({ active, mode, results, onResults, onOpen
             <h2 id="recommendation-results" tabIndex={-1} ref={resultHeading}>Results</h2>
             <div className="recommendation-results-actions">
               <span role="status">
-                {results.recommendations.length} tracks{appliedEnergy !== 'Match My Taste' && ` · ${appliedEnergy}`}
+                {count.format(results.recommendations.length)} {results.recommendations.length === 1 ? 'track' : 'tracks'}
+                {appliedEnergy !== 'Match My Taste' && ` · ${appliedEnergy}`}
               </span>
               {results.recommendations.length > 0 && <a href="#recommendation-export">Jump to save and export</a>}
             </div>

@@ -57,7 +57,7 @@ export function ReportScreen({ filters, onApply }: Props) {
 
   const summary = result?.summary
   return <>
-    <div className="page-heading"><div><h1>Library Report</h1><p>A closer look at the tracks in your library.</p></div></div>
+    <div className="page-heading"><div><h1>Library Report</h1><p>Filter saved tracks and compare their audio features.</p></div></div>
     <section className="filter-panel" aria-labelledby="filter-heading">
       <div className="panel-heading"><h2 id="filter-heading">Filter tracks</h2><span>Energy and danceability range from 0 to 1</span></div>
       <form onSubmit={event => { event.preventDefault(); run(draft) }}>

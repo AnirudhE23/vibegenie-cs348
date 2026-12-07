@@ -69,7 +69,7 @@ export function LibraryScreen({ mode, onOpenRecommendations }: {
 
   return <>
     <div className="page-heading library-heading">
-      <div><h1>My Library</h1><p>Your saved tracks. The starting point for your next discovery.</p></div>
+      <div><h1>My Library</h1><p>Browse and organize the tracks you’ve saved.</p></div>
       <div className="library-heading-actions">
         {mode === 'spotify' && !loading && !error && tracks.length > 0 &&
           <button ref={syncButton} aria-expanded={importOpen} onClick={() => setImportOpen(true)}
@@ -98,7 +98,8 @@ export function LibraryScreen({ mode, onOpenRecommendations }: {
       : tracks.length === 0 ? (mode === 'demo' &&
         <div className="load-state"><h2>Your library is empty</h2><p>Add a track from the catalog to start your collection.</p></div>)
       : <section className="table-panel" aria-label="Library tracks">
-        <div className="panel-heading"><h2>Saved tracks <span className="count">{tracks.length}</span></h2><span>{collections.length} collections</span></div>
+        <div className="panel-heading"><h2>Saved tracks <span className="count">{tracks.length}</span></h2>
+          <span>{collections.length} {collections.length === 1 ? 'collection' : 'collections'}</span></div>
         <div className="library-toolbar">
           <label>Search saved tracks<input type="search" value={search} placeholder="Song or artist"
             onChange={event => setSearch(event.target.value)} /></label>
