@@ -111,7 +111,7 @@ def main():
     print("="*60)
     print("\nNext steps:")
     print("1. Use the saved models for recommendations")
-    print("2. Integrate with your Streamlit application")
+    print("2. Integrate with the recommendation service")
     print("3. Test with real user data")
     print("\nFiles created:")
     print("- music_autoencoder.h5 (trained autoencoder)")

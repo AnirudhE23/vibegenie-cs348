@@ -1,20 +1,37 @@
 """Stage 2 library API."""
 
-import os
+import json
+import logging
 from contextlib import asynccontextmanager
-from typing import Annotated
+from pathlib import Path
+from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Response
-from fastapi.responses import JSONResponse
-from pydantic import BaseModel, StringConstraints
+from anyio import CancelScope
+from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
+from fastapi.responses import JSONResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from psycopg2 import Error as DatabaseError
+from starlette.concurrency import run_in_threadpool
 
+import import_service
 import library_db
+import recommendations_service
+from spotify_auth import (
+    check_session_action_origin, configure_sessions, get_current_user_id,
+    get_spotify_client, router as auth_router,
+)
+from spotify_utils import create_playlist_from_recommendations
+
+logger = logging.getLogger(__name__)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    library_db.open_pool()
+    try:
+        library_db.open_pool()
+    except DatabaseError:
+        raise RuntimeError("Database unavailable during startup.") from None
     try:
         yield
     finally:
@@ -22,15 +39,13 @@ async def lifespan(app):
 
 
 app = FastAPI(title="VibeGenie Library API", lifespan=lifespan)
+configure_sessions(app)
+app.include_router(auth_router)
 
 
 @app.exception_handler(DatabaseError)
 async def database_error(request, error):
     return JSONResponse(status_code=503, content={"detail": "Database unavailable. Please retry."})
-
-
-def get_current_user_id():
-    return os.environ.get("VIBEGENIE_USER_ID", "vibegenie_demo")
 
 
 CurrentUser = Annotated[str, Depends(get_current_user_id)]
@@ -47,8 +62,29 @@ class AddTrackBody(CollectionBody):
     spotify_track_id: TrackId
 
 
+Mood = Literal["High Energy", "Chill", "Focus", "Emotional", "Party", "Medium Energy"]
+EnergyPreference = Literal["Match My Taste", "High Energy", "Medium Energy", "Low Energy", "Mixed"]
+SpotifyTrackId = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9]{22}$")]
+
+
+class RecommendationBody(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    n: int = Field(default=20, ge=5, le=50)
+    quick_mode: bool = True
+    selected_moods: list[Mood] = Field(default_factory=list, max_length=6)
+    diversity_level: float = Field(default=0.3, ge=0, le=1, allow_inf_nan=False)
+    energy_preference: EnergyPreference = "Match My Taste"
+
+
+class RecommendationPlaylistBody(BaseModel):
+    name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    is_public: bool = False
+    track_ids: list[SpotifyTrackId] = Field(min_length=3, max_length=100)
+
+
 @app.get("/api/health")
-def health(user_id: CurrentUser):
+def health():
     library_db.execute(lambda cursor: cursor.execute("SELECT 1"))
     return {"status": "ok"}
 
@@ -106,3 +142,58 @@ def report(user_id: CurrentUser, collection: str | None = None,
         "min_energy": min_energy, "max_energy": max_energy,
         "min_danceability": min_danceability, "max_danceability": max_danceability,
     })
+
+
+@app.get("/api/recommendations/profile")
+def recommendation_profile(user_id: CurrentUser):
+    return recommendations_service.get_profile(user_id)
+
+
+@app.post("/api/recommendations")
+def recommend(body: RecommendationBody, user_id: CurrentUser):
+    return recommendations_service.generate(
+        user_id, body.n, body.quick_mode, body.selected_moods, body.diversity_level, body.energy_preference,
+    )
+
+
+@app.post("/api/recommendations/playlist", dependencies=[Depends(check_session_action_origin)])
+def save_recommendations(body: RecommendationPlaylistBody, spotify=Depends(get_spotify_client)):
+    result = create_playlist_from_recommendations(
+        spotify, [{"track_id": track_id} for track_id in body.track_ids], body.name, body.is_public,
+    )
+    if not result["success"]:
+        raise HTTPException(502, result["error"])
+    return result
+
+
+async def _import_events(request, events):
+    try:
+        while not await request.is_disconnected():
+            event = await run_in_threadpool(next, events, None)
+            if event is None:
+                return
+            yield json.dumps(event) + "\n"
+    except Exception as error:
+        logger.warning("Spotify import failed (%s).", type(error).__name__)
+        yield json.dumps({
+            "stage": "error", "message": "Could not import your Spotify library. Please try again.",
+        }) + "\n"
+    finally:
+        with CancelScope(shield=True):
+            await run_in_threadpool(events.close)
+
+
+@app.post("/api/import", dependencies=[Depends(check_session_action_origin)])
+def import_library(request: Request, spotify=Depends(get_spotify_client)):
+    user_id = request.session["user_id"]
+    events = import_service.run(spotify, user_id, request.session.get("display_name") or user_id)
+    return StreamingResponse(
+        _import_events(request, events),
+        media_type="application/x-ndjson",
+        headers={"Cache-Control": "no-store", "X-Accel-Buffering": "no"},
+    )
+
+
+frontend_dist = Path(__file__).resolve().parent / "frontend" / "dist"
+if frontend_dist.is_dir():
+    app.mount("/", StaticFiles(directory=frontend_dist, html=True), name="frontend")

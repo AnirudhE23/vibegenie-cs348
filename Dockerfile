@@ -1,40 +1,23 @@
-FROM python:3.11-slim 
+FROM node:22-slim AS frontend-build
+WORKDIR /frontend
 
-# Setting up the working directory
+COPY frontend/package.json frontend/package-lock.json ./
+RUN npm ci
+COPY frontend/ ./
+RUN npm run build
+
+FROM python:3.12-slim
 WORKDIR /app
 
-# Installing the dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    libpq-dev \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copying the requirements.txt file
-COPY requirements.txt .
-
-# Installing python dependencies
+COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Copying the rest of the files
-COPY . .
+COPY api.py library_db.py database.py config.py recommendation_system.py spotify_auth.py ./
+COPY recommendations_service.py import_service.py spotify_utils.py reccobeats_utils.py ./
+COPY models/ ./models/
+COPY best_music_autoencoder.h5 music_encoder.h5 scaler_bounded.pkl scaler_unbounded.pkl \
+     song_embeddings.npy track_ids.npy song_metadata.csv ./
+COPY --from=frontend-build /frontend/dist ./frontend/dist
 
-RUN mkdir -p models data cache
-
-# Setting up the environment variables
-ENV PYTHONPATH=/app
-ENV STREAMLIT_SERVER_PORT=8501
-ENV STREAMLIT_SERVER_ADDRESS=0.0.0.0
-ENV STREAMLIT_SERVER_HEADLESS=true
-ENV STREAMLIT_BROWSER_GATHER_USAGE_STATS=false
-
-# Exposing the port
-EXPOSE 8501
-
-# Health check
-HEALTHCHECK --interval=30s --timeout=30s --start-period=5s --retries=3 \
-    CMD curl -f http://localhost:8501/_stcore/health || exit 1
-
-# Running the streamlit application
-CMD ["streamlit", "run", "new_main.py", "--server.port=8501", "--server.address=0.0.0.0"]
+EXPOSE 8080
+CMD ["sh", "-c", "exec uvicorn api:app --host 0.0.0.0 --port ${PORT:-8080} --workers 1 --proxy-headers --forwarded-allow-ips='*' --no-access-log"]

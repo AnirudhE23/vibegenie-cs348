@@ -294,8 +294,8 @@ class MusicRecommender:
                     'artists': self.df.iloc[sim_idx]['artists'],
                     'popularity': self.df.iloc[sim_idx]['popularity'],
                     'similarity_score': similarities[sim_idx],
-                    'source_track': row.get('Track Name', 'Unknown'),
-                    'source_artist': row.get('Artist(s)', 'Unknown')
+                    'source_track': row.get('Track Name') or row.get('track_name') or 'Unknown',
+                    'source_artist': row.get('Artist(s)') or row.get('artists') or 'Unknown'
                 }
                 
                 track_recommendations.append(track_info)

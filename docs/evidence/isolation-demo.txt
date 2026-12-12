@@ -1,0 +1,13 @@
+Before: users=2, tracks=112558, user_tracks=1014
+Default isolation: read committed
+READ COMMITTED
+  Session A counts 0 before Session B commits.
+  Session B inserts one saved track and commits.
+  Session A counts 1 in the same transaction.
+REPEATABLE READ
+  Session A counts 0 before Session B commits.
+  Session B inserts one saved track and commits.
+  Session A counts 0 in the same transaction.
+After:  users=2, tracks=112558, user_tracks=1014
+Remaining throwaway rows: users=0, user_tracks=0.
+All three table counts returned to baseline.

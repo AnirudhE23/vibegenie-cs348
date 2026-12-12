@@ -4,7 +4,7 @@ import math
 from threading import BoundedSemaphore
 
 from psycopg2 import InterfaceError, OperationalError
-from psycopg2.extras import RealDictCursor
+from psycopg2.extras import RealDictCursor, execute_values
 from psycopg2.pool import ThreadedConnectionPool
 
 from database import db
@@ -14,6 +14,23 @@ COLUMNS = (
     "energy, danceability, valence, tempo, acousticness, instrumentalness, "
     "liveness, loudness, speechiness, key_value, mode_value, added_at"
 )
+AUDIO_COLUMNS = (
+    "acousticness", "danceability", "energy", "instrumentalness", "key_value",
+    "liveness", "loudness", "mode_value", "speechiness", "tempo", "valence",
+)
+AUDIO_FIELDS = ", ".join(AUDIO_COLUMNS)
+UPSERT_USER = """
+    INSERT INTO users (spotify_user_id, display_name) VALUES (%s, %s)
+    ON CONFLICT (spotify_user_id) DO UPDATE SET display_name = EXCLUDED.display_name
+"""
+INSERT_CATALOG = f"""
+    INSERT INTO tracks (spotify_track_id, track_name, artists, popularity, {AUDIO_FIELDS})
+    VALUES %s ON CONFLICT (spotify_track_id) DO NOTHING RETURNING id
+"""
+INSERT_SAVED = f"""
+    INSERT INTO user_tracks (spotify_user_id, spotify_track_id, track_name, artists, playlist_name, {AUDIO_FIELDS})
+    VALUES %s ON CONFLICT (spotify_user_id, spotify_track_id) DO NOTHING RETURNING id
+"""
 _pool = None
 _slots = BoundedSemaphore(4)
 
@@ -67,6 +84,62 @@ def execute(operation):
                     _pool.putconn(connection, close=broken or bool(connection.closed))
 
 
+def upsert_user(user_id, display_name):
+    execute(lambda cursor: cursor.execute(UPSERT_USER, (user_id, display_name)))
+
+
+def catalog_features(track_ids):
+    def query(cursor):
+        cursor.execute(
+            f"SELECT spotify_track_id, {AUDIO_FIELDS} FROM tracks WHERE spotify_track_id = ANY(%s)",
+            (track_ids,),
+        )
+        return cursor.fetchall()
+    return execute(query) if track_ids else []
+
+
+def finite_number(value):
+    try:
+        number = float(value)
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return number if math.isfinite(number) else None
+
+
+def _import_text(value, limit=None):
+    return value.replace("\0", "")[:limit] if value is not None else None
+
+
+def store_import(user, display_name, catalog_rows, saved_rows):
+    """Atomically insert fetched tracks. Existing catalog and saved rows win conflicts."""
+    user = _import_text(user, 255)
+    display_name = _import_text(display_name, 255)
+    catalog_values = []
+    for row in sorted(catalog_rows, key=lambda row: row["spotify_track_id"]):
+        popularity = finite_number(row.get("popularity"))
+        catalog_values.append((
+            _import_text(row["spotify_track_id"], 255), _import_text(row.get("track_name"), 500),
+            _import_text(row.get("artists")),
+            int(popularity) if popularity is not None and -(2**31) <= popularity < 2**31 else None,
+            *(finite_number(row.get(column)) for column in AUDIO_COLUMNS),
+        ))
+    saved_values = [
+        (user, _import_text(row["spotify_track_id"], 255), _import_text(row.get("track_name"), 500),
+         _import_text(row.get("artists")), _import_text(row.get("playlist_name"), 500),
+         *(finite_number(row.get(column)) for column in AUDIO_COLUMNS))
+        for row in sorted(saved_rows, key=lambda row: row["spotify_track_id"])
+    ]
+
+    def transaction(cursor):
+        cursor.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (user,))
+        cursor.execute(UPSERT_USER, (user, display_name))
+        catalog_added = execute_values(cursor, INSERT_CATALOG, catalog_values, fetch=True)
+        added = execute_values(cursor, INSERT_SAVED, saved_values, fetch=True)
+        return len(added), len(catalog_added)
+
+    return execute(transaction)
+
+
 def list_library(user):
     def query(cursor):
         cursor.execute(
@@ -77,16 +150,31 @@ def list_library(user):
     return execute(query)
 
 
+def list_feature_rows(user):
+    """Read saved audio features and metadata, including incomplete tracks."""
+    def query(cursor):
+        cursor.execute(
+            "SELECT * FROM user_tracks WHERE spotify_user_id = %s ORDER BY added_at DESC",
+            (user,),
+        )
+        return cursor.fetchall()
+
+    return execute(query)
+
+
 def search_catalog(user, q, limit):
+    literal = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    pattern = f"%{literal}%"
+
     def query(cursor):
         cursor.execute(
             """SELECT t.spotify_track_id, t.track_name, t.artists,
                       t.energy, t.danceability, (ut.id IS NOT NULL) AS already_saved
                FROM tracks t LEFT JOIN user_tracks ut
                  ON ut.spotify_track_id = t.spotify_track_id AND ut.spotify_user_id = %s
-               WHERE t.track_name ILIKE %s OR t.artists ILIKE %s
+               WHERE t.track_name ILIKE %s ESCAPE CHR(92) OR t.artists ILIKE %s ESCAPE CHR(92)
                ORDER BY t.popularity DESC NULLS LAST, t.spotify_track_id LIMIT %s""",
-            (user, f"%{q}%", f"%{q}%", limit),
+            (user, pattern, pattern, limit),
         )
         return cursor.fetchall()
     return execute(query)

@@ -1,0 +1,179 @@
+﻿Rows: users=2, tracks=112489, user_tracks=676, demo_tracks=338
+tracks: idx_tracks_spotify_id
+tracks: tracks_pkey
+tracks: tracks_spotify_track_id_key
+user_tracks: idx_user_tracks_track_id
+user_tracks: idx_user_tracks_user_id
+user_tracks: user_tracks_pkey
+user_tracks: user_tracks_spotify_user_id_spotify_track_id_key
+users: idx_users_spotify_id
+users: users_pkey
+users: users_spotify_user_id_key
+
+Library list
+Sort  (cost=45.26..46.11 rows=338 width=229) (actual time=0.208..0.223 rows=338 loops=1)
+  Sort Key: added_at DESC, id DESC
+  Sort Method: quicksort  Memory: 107kB
+  Buffers: shared hit=13
+  ->  Index Scan using idx_user_tracks_user_id on user_tracks  (cost=0.15..31.06 rows=338 width=229) (actual time=0.020..0.109 rows=338 loops=1)
+        Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+        Buffers: shared hit=13
+Planning Time: 0.083 ms
+Execution Time: 0.268 ms
+
+Collections
+Sort  (cost=32.95..32.97 rows=8 width=32) (actual time=0.166..0.167 rows=8 loops=1)
+  Sort Key: playlist_name
+  Sort Method: quicksort  Memory: 25kB
+  Buffers: shared hit=13
+  ->  HashAggregate  (cost=32.75..32.83 rows=8 width=32) (actual time=0.158..0.159 rows=8 loops=1)
+        Group Key: playlist_name
+        Batches: 1  Memory Usage: 24kB
+        Buffers: shared hit=13
+        ->  Index Scan using idx_user_tracks_user_id on user_tracks  (cost=0.15..31.06 rows=338 width=24) (actual time=0.021..0.108 rows=338 loops=1)
+              Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+              Filter: (playlist_name IS NOT NULL)
+              Buffers: shared hit=13
+Planning Time: 0.087 ms
+Execution Time: 0.207 ms
+
+Report by collection (rows and summary)
+Sort  (cost=32.05..32.08 rows=9 width=229) (actual time=0.100..0.101 rows=9 loops=1)
+  Sort Key: added_at DESC, id DESC
+  Sort Method: quicksort  Memory: 26kB
+  Buffers: shared hit=13
+  ->  Index Scan using idx_user_tracks_user_id on user_tracks  (cost=0.15..31.91 rows=9 width=229) (actual time=0.077..0.091 rows=9 loops=1)
+        Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+        Filter: ((playlist_name)::text = 'Top Tracks (long_term)'::text)
+        Rows Removed by Filter: 329
+        Buffers: shared hit=13
+Planning Time: 0.086 ms
+Execution Time: 0.129 ms
+Aggregate  (cost=32.03..32.04 rows=1 width=40) (actual time=0.089..0.089 rows=1 loops=1)
+  Buffers: shared hit=13
+  ->  Index Scan using idx_user_tracks_user_id on user_tracks  (cost=0.15..31.91 rows=9 width=32) (actual time=0.071..0.084 rows=9 loops=1)
+        Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+        Filter: ((playlist_name)::text = 'Top Tracks (long_term)'::text)
+        Rows Removed by Filter: 329
+        Buffers: shared hit=13
+Planning Time: 0.090 ms
+Execution Time: 0.124 ms
+
+Report by energy (rows and summary)
+Sort  (cost=38.83..39.24 rows=165 width=229) (actual time=0.154..0.161 rows=164 loops=1)
+  Sort Key: added_at DESC, id DESC
+  Sort Method: quicksort  Memory: 64kB
+  Buffers: shared hit=13
+  ->  Index Scan using idx_user_tracks_user_id on user_tracks  (cost=0.15..32.75 rows=165 width=229) (actual time=0.020..0.101 rows=164 loops=1)
+        Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+        Filter: ((energy >= '0.2'::double precision) AND (energy <= '0.8'::double precision))
+        Rows Removed by Filter: 174
+        Buffers: shared hit=13
+Planning Time: 0.109 ms
+Execution Time: 0.191 ms
+Aggregate  (cost=34.83..34.84 rows=1 width=40) (actual time=0.118..0.118 rows=1 loops=1)
+  Buffers: shared hit=13
+  ->  Index Scan using idx_user_tracks_user_id on user_tracks  (cost=0.15..32.75 rows=165 width=32) (actual time=0.019..0.092 rows=164 loops=1)
+        Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+        Filter: ((energy >= '0.2'::double precision) AND (energy <= '0.8'::double precision))
+        Rows Removed by Filter: 174
+        Buffers: shared hit=13
+Planning Time: 0.108 ms
+Execution Time: 0.149 ms
+
+Catalog search: Ravyn Lenae
+Limit  (cost=4413.36..4413.38 rows=10 width=76) (actual time=40.504..40.507 rows=2 loops=1)
+  Buffers: shared hit=2700
+  ->  Sort  (cost=4413.36..4413.41 rows=21 width=76) (actual time=40.503..40.505 rows=2 loops=1)
+        Sort Key: t.popularity DESC NULLS LAST, t.spotify_track_id
+        Sort Method: quicksort  Memory: 25kB
+        Buffers: shared hit=2700
+        ->  Hash Left Join  (cost=35.29..4412.91 rows=21 width=76) (actual time=2.184..40.494 rows=2 loops=1)
+              Hash Cond: ((t.spotify_track_id)::text = (ut.spotify_track_id)::text)
+              Buffers: shared hit=2700
+              ->  Seq Scan on tracks t  (cost=0.00..4377.56 rows=21 width=75) (actual time=2.056..40.359 rows=2 loops=1)
+                    Filter: (((track_name)::text ~~* '%Ravyn Lenae%'::text) OR (artists ~~* '%Ravyn Lenae%'::text))
+                    Rows Removed by Filter: 112487
+                    Buffers: shared hit=2687
+              ->  Hash  (cost=31.06..31.06 rows=338 width=27) (actual time=0.123..0.124 rows=338 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                    Buffers: shared hit=13
+                    ->  Index Scan using idx_user_tracks_user_id on user_tracks ut  (cost=0.15..31.06 rows=338 width=27) (actual time=0.013..0.085 rows=338 loops=1)
+                          Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+                          Buffers: shared hit=13
+Planning:
+  Buffers: shared hit=21
+Planning Time: 1.252 ms
+Execution Time: 40.552 ms
+Ordered result IDs SHA-256: 824a4a54433ba1d7f7b305fed01a09599c1aac659dde99d1a8b90435ca73c330
+
+Catalog search: love
+Limit  (cost=4466.92..4466.94 rows=10 width=76) (actual time=40.003..40.007 rows=10 loops=1)
+  Buffers: shared hit=2700
+  ->  Sort  (cost=4466.92..4472.49 rows=2231 width=76) (actual time=40.002..40.005 rows=10 loops=1)
+        Sort Key: t.popularity DESC NULLS LAST, t.spotify_track_id
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=2700
+        ->  Hash Left Join  (cost=35.29..4418.71 rows=2231 width=76) (actual time=0.131..39.562 rows=2748 loops=1)
+              Hash Cond: ((t.spotify_track_id)::text = (ut.spotify_track_id)::text)
+              Buffers: shared hit=2700
+              ->  Seq Scan on tracks t  (cost=0.00..4377.56 rows=2231 width=75) (actual time=0.015..38.932 rows=2748 loops=1)
+                    Filter: (((track_name)::text ~~* '%love%'::text) OR (artists ~~* '%love%'::text))
+                    Rows Removed by Filter: 109741
+                    Buffers: shared hit=2687
+              ->  Hash  (cost=31.06..31.06 rows=338 width=27) (actual time=0.113..0.114 rows=338 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                    Buffers: shared hit=13
+                    ->  Index Scan using idx_user_tracks_user_id on user_tracks ut  (cost=0.15..31.06 rows=338 width=27) (actual time=0.009..0.075 rows=338 loops=1)
+                          Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+                          Buffers: shared hit=13
+Planning:
+  Buffers: shared hit=18
+Planning Time: 1.452 ms
+Execution Time: 40.055 ms
+Ordered result IDs SHA-256: 455d16f78f924da34612c13200d59de357555d0c88a999c5812392e0f33bda4d
+
+Catalog search: lo
+Limit  (cost=4735.17..4735.20 rows=10 width=76) (actual time=40.790..40.794 rows=10 loops=1)
+  Buffers: shared hit=2700
+  ->  Sort  (cost=4735.17..4768.42 rows=13300 width=76) (actual time=40.788..40.790 rows=10 loops=1)
+        Sort Key: t.popularity DESC NULLS LAST, t.spotify_track_id
+        Sort Method: top-N heapsort  Memory: 27kB
+        Buffers: shared hit=2700
+        ->  Hash Left Join  (cost=35.29..4447.76 rows=13300 width=76) (actual time=0.135..38.428 rows=16205 loops=1)
+              Hash Cond: ((t.spotify_track_id)::text = (ut.spotify_track_id)::text)
+              Buffers: shared hit=2700
+              ->  Seq Scan on tracks t  (cost=0.00..4377.56 rows=13300 width=75) (actual time=0.012..35.820 rows=16205 loops=1)
+                    Filter: (((track_name)::text ~~* '%lo%'::text) OR (artists ~~* '%lo%'::text))
+                    Rows Removed by Filter: 96284
+                    Buffers: shared hit=2687
+              ->  Hash  (cost=31.06..31.06 rows=338 width=27) (actual time=0.120..0.121 rows=338 loops=1)
+                    Buckets: 1024  Batches: 1  Memory Usage: 28kB
+                    Buffers: shared hit=13
+                    ->  Index Scan using idx_user_tracks_user_id on user_tracks ut  (cost=0.15..31.06 rows=338 width=27) (actual time=0.010..0.082 rows=338 loops=1)
+                          Index Cond: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+                          Buffers: shared hit=13
+Planning:
+  Buffers: shared hit=18
+Planning Time: 1.379 ms
+Execution Time: 40.841 ms
+Ordered result IDs SHA-256: 1bc51be4252fc67f3c8155e3ab9e32badb33912352b730a39163074e4613b13b
+
+User lookup
+Seq Scan on users  (cost=0.00..1.02 rows=1 width=4) (actual time=0.014..0.015 rows=1 loops=1)
+  Filter: ((spotify_user_id)::text = 'vibegenie_demo'::text)
+  Rows Removed by Filter: 1
+  Buffers: shared hit=1
+Planning Time: 0.059 ms
+Execution Time: 0.037 ms
+
+Import cache lookup (demo track IDs)
+Bitmap Heap Scan on tracks  (cost=917.65..1866.53 rows=338 width=159) (actual time=0.617..0.666 rows=306 loops=1)
+  Recheck Cond: ((spotify_track_id)::text = ANY ('{02BcXEH1zJYbXSabPtNlKf,04y4IqZt14y7k7pXYE19Zy,0645eBDehHcqfiF15hscQV,06g9b0J7o8tULKGPZm0wFK,07WL2U2y45rkNGbdwh0Xun,08TxIWOeDnlqFug4R1xEok,08mG3Y1vljYA6bvDt4Wqkj,09GsnPL0m4AzzvWqclt9R7,09grlJ6RHenirh8ib6U7IV,0BgWFLBbC2BcWUp7knKdiK,0E4lN90wiBkJXt7fmfId54,0J63BoquMGSGtoqOedNDUe,0JgQYB8HLGZuMoyZdlSgdh,0Ks8zrV1CH0ZCLuXNum3Wa,0M0ANKNzmM4Odd7FNKghzW,0OA00aPt3BV10qeMIs3meW,0P7UwPB9vL74bD6gzYaKIu,0Q2L6q2J8k7gXTibHM69RL,0STIV4K7EZkp2YHAyyu5em,0Uj7EqoWm0Y7zp89DWYjrz,0XLhh0Sx2jpFOVVVDTwkLB,0XkcuWNLacWDwEDmvq4CCy,0Z6877OqQFGXowmMhfNS9a,0agx7SrnAXA1nxjUU8nW98,0bblIMGFIuQAwx29z86oRi,0bxoiLuzBhL2B3ODrAU6cp,0gvtmhlBS4wMwDogJrohPf,0gwUKD0A74nv2a8DyJMaQd,0h4LfHZuXNNYUMgkuCQRmy,0iXLwnLmLwn9y54JtBTNxY,0jOnZhF75V68VsBObWx2XO,0n6YgVRCdQzUJq4WT4dQmZ,0nUqmLja5dpfk2mdTpss9t,0pjCsB0XNSyqM9UazlTODC,0sZ2IhvFo8PECk1L9lw0NV,0tJMJJdG2Vo0aHrEFy86nw,0tgVpDi06FyKpA1z0VMD4v,0uW4QZqBxghouEWDNeQykZ,0xNiDPK4YdZ51ALxSid0QV,133L8gUatgtOGZUn5PH20C,13tg1zpSfWyFQbv09a9LPD,15E2QgeTo2OsZirxbK24FQ,15tihU7QrnhaBvE7hXGDwa,16AtEuLpkzUg1BLSugpHE6,16ejulk1k4aCZdpXuHbcDR,1930AH4hS9RcKP5K6QeqiO,19qFsnQbUK8UeH0600tVBu,19v634eM0ACaKmerTe9hR7,1BncfTJAWxrsxyT9culBrj,1BpUig4r6n34l3WYyenvpq,1DIXPcTDzTj8ZMHt3PDt8p,1DwtDbAdk0PgPk8Qx325V4,1FUIGjC7oZUS3S4LiMoS8m,1FpVJ7HpZInE2GvhVE2TwT,1GIX3Z78P6PJg8srUYAqjF,1I4MkNhECHLWZptEhMBqW6,1JYwhewZxE6sD338aNe3Bm,1NobDnbfAaGhLPu09BKTXk,1RkvXTRHt14GJkP74SLnPH,1SGvjfc85yzqKXsfKcCxn2,1TpEkBT8d8E5TJ2JZUBE2y,1UUM788GjCaxQs1xJzZ54P,1ZKfC5G9lYZ38agIuiGYCY,1ZauqNrrbC4pYMwMtA2S27,1c3gTIqGP6gorzuf4Gxvej,1cfVazMGaMohXaEMOmNv6c,1fWW4waBEdLsJMObGKSDU5,1fnyJEbolobEfv2gtLVjmA,1gJDvqyyqGsuqWqti48CPu,1ib4eE5kb7FLen5TIw4Nde,1opxtm6zIv7IF19S0eCtvV,1qQF5uMFUlGjrQaTwfAiOB,1svuObQcXD8tdykfY1wBOC,1upQiytDIEZfl9ItruoXuC,1yLuvfTQPqmyG0usSuVQYP,1ymzdmQYjO3ThdlToYZnTq,22eBBaMxW95d4TOYY2sJKm,23YpzkTDtU78GK6vpgRbkM,262dNfumWroIA8hkBbXtkn,27NovPIUIRrOZoCHxABJwK,2960elPyfJeDLm6wSACVZT,29X0BQOOsWezPGChIyzhYp,29qdzJaeFizu6TUdtPZqem,2AesyFXaHB5kI0s6zCNPaR,2EN5aTDtX8852Ih3ss8Rih,2FATvg7VS5PVI0kda6O9JW,2Fh0F8p45Ef4FNvZTWEGNj,2GUYCF2UwlqI2LxDoKBAYe,2HHtWyy5CgaQbC7XSoOb0e,2Hnurh1BcigGbCGFOb4Uid,2JMQZegcDqhLXowZD5QbeR,2KH16WveTQWT6KOG9Rg6e2,2LMkwUfqC6S6s6qDVlEuzV,2MaFrebMMiN9BoDIQ45wya,2McT2fkH0VDqPsbiB9HWPq,2ShrHmESUeLrz5EVRXvGE5,2Vx6w1wdPFOpvlKcvc5tOU,2WK9ERO6FNlCGMmAo0FZlC,2YBgLzuC8YIOBoiBh67rxu,2ZWlPOoWh0626oTaHrnl2a,2cDyQDAoP0cPQXzaviXu2f,2d4e45fmUnguxh6yqC7gNT,2enRnd3UqaaOJioLeRc86i,2iT8S8BNPaQwzp6HHnz42h,2jxx95hsmWtTBTpigzE0Iy,2kHQE2SRyBPeAHLcs670AF,2kY6ClO5UR6EUODx720Kkx,2m3SqGDL50AEJ0euCz2Q7C,2mQWMTbWoEmqUVKAkW1Bxv,2r8oNeRBsSlXG6LiNwMbyw,2tkj1EXX7p9sWmoycuiS8Q,2tva3nN2kQhBjHMC7Zlty6,2uUwMmmqlCFbiK4U1ecECr,2vx4Vn7sMvwkllWnoT1PXo,2yapbtHyRXtnkHgjbwiXPF,2zYzyRzz6pRmhPzyfMEC8s,2znIV62IxtbY9gSEPdIAho,31P81AYZ6BXBvY3QO9aq3r,34xTFwjPQ1dC6uJmleno7x,35xaDoyCRAi1JqpwDT8P1x,36Tppr17NFDnQHmUuuS6wb,3766ThQKYzY9qy1GmyxJPg,39KQrX6Myt92xIP7nGwnqU,3AXFEsGoroEBwwXlXe72WW,3BYyBzKGPOCHeginhe0F77,3DRpifzrQCW8CPszfwcH2W,3Dgmyz32dxvtxvUTPS0CUI,3EdrsQZHNXR03tHZmU1R9R,3FHl1QYu76zguwjqhqcglX,3FqtduiaqnFYvBgKuc6QWQ,3H43T5swYywvcdCBFiDgW6,3HVlt10KCyuFlywZCB2qhd,3IKzcR0MRKVJ5QRjX0EU4m,3JkxOIkk25KYXBQAvpgB3i,3Lrrpn5GycQtu4MJLANNpx,3Obil0nozMX3FAtPivg6cr,3Ofmpyhv5UAQ70mENzB277,3OlmMR3iCiw0nZIVMw41YP,3OsjW5E7AeF9OBRY8wS8nV,3PTavERej5ACkClXjmVGqB,3Ss4rS0PNDuR6cIRVQRX1h,3UOYljFR8iflxyvB1jx3nu,3Yf8ais15iSDj9i0at2fOC,3ZiPgRhzKkWkmzg4rwBgrW,3ZqeNBb81jeCgzwI8z9ShC,3fMtbatIC3Gl9rfZ1Y6trw,3gmn76fCtpDazGMnN0QMHX,3gtQ9EUJfwIUW0IWZJrB1d,3hTJTxCMeD5wIAwL6JBhsI,3jYRflGk6qmjzq1hfSmiVB,3kSBSSsXtebECjCggW87yq,3leLzzwwZEaJYGO05B01ku,3mfn2O8KHI7IW2lHemMSmA,3nSBqN1Ml2s14g9UdHAoxA,3pTUjjMCleuOt2bKhMNHjH,3rBQFU7o7d7ezAVC1aXaVD,3rG9ZufN5XfgvDswhxYoZQ,3weNRklVDqb4Rr5MhKBR3D,3xudzUTC95tl8H5RdJVovU,3zAuXyQ4IZY2w4UNdH2NfB,40riOy7x9W7GXjyGp4pjAv,417uD2jzW3c4oTrOauWumy,419qlOGNXoyICx4jO0hqaj,41cpvQ2GyGb2BRdIRSsTqK,41ujv4mhxlqR8nlnieDpDp,42MFl9LmIW9QcmDnmqWo4a,46qX7Uy1L7FpXazVSJynWY,4968cRJBEC7u8Tz5dQFWoR,4ApCig0GTR4IEp7Ijsyo3r,4BGoRNBBwsnB83cEoSXPXr,4EDnaZv25b1NBd1V7a8kqT,4EO4loGQDjboWfiCcPWnzJ,4FXl8rYY8TdewKu7ZNeBXP,4Gsl0eA6d5WmPqlmekeUGS,4HxVnQIwUu3yzS21nQIhCC,4IlmdgYfHujWUIOdp6sLyz,4J5OpeZUR2msDPfMsIeGSU,4LqdjIv6gZRFCp1415MMap,4NhuGX3w3HxYEbI1WMmws2,4PNvrhAowLbeOxX5VOHBGf,4PVARVZQcQXYI0tKrQYpQj,4PwC3JAq7Da28JXVNt14y9,4QA8MSEJ0SddyGGf3lkOfh,4Qs9FqBjUbiqRdimNv19pK,4RSo0jrqNLJuKwfvbfcvuP,4TRW5DKF9aGr7TbQIee9Kt,4TxI1X3y95Qh7koRujxc2H,4Weo3vMehKR84QR3gEgwm8,4WyfQ9OavlPgFqiaV1sy8V,4YpxBrMONvVqbmXmYI2P5M,4ZVfIGaZP93t0stmBj4FqA,4bIQXffbALkCC0Xo6aTicP,4bu1PfsyMWmi3Dvf0eUBQa,4dAudDd5aYKHSrVzMSR8HI,4fCgUwtcBQJycmvgeDU4tn,4gmhjAsvL6c7se2PBh7dHw,4h8n059aAWN6EE7AevPj59,4iUUaHdSFLAFfQIDa6hEFu,4kU9wsJUbJbccEgMB8NZhG,4mhbpOLZXPGr8CO2YGMLM1,4nLZSSwHqgNFib0Ww91o1S,4q8f3Ls32PcXE8Ks4V1ufx,4quC8GgYCGt7umJpINBkCf,4rk3CPdsnvkkhMwMDGupIH,4sueBN15eHYAQvys4Kfl8T,4tFZ9Tz72TgtjsnuKxHhD3,4umtLH4mrp4awf9mb4Gvcb,4xpnrlcRcvA1g9UdiUN8Wn,5198p5tZXJDhEuuZQ17jAN,51h1CYi3H1ok8UsxJtpT0u,52c4CNbieur0mzK51HsY6e,54dgxCzYUo1fPS7UpIpxxa,563JRu019H0WW3uQVfvyGI,57RRXysNvNZl8f5KPwEvuU,57kvtb1ltRYbJfaE1SMqks,58m5rCPC4LG0s41NV5igd7,58pYOqfeO87Uk8zPHuOGBu,59w7BDURGIPguRoOcZzrWu,5AJ9hqTS2wcFQCELCFRO7A,5Ajbredt2EjaNBJ3uqls6A,5EpLuF3594qnpqeIfvJ9yH,5FjHmO8izoYkZXDgPnCdZC,5IImA16Qaa7AD2iKOkC1hL,5IWmdl33NNTLsKlLT6WSlh,5Ih1h9HeQgvXxZxKF5EKSZ,5LKX0IyWWsIlCKk7jGlpDx,5LNvuMXFggkLMennaC0WhE,5MBs4BcK06G2A8cdleABBd,5O3QWy1hm5TBMmCBaaaq6W,5PvwPy5eRO8BPwpRzCHK3D,5RNSihyTmlBsFsQiI3GoNX,5Ry67OqwCxKbswCxcPHcg9,5TJOAIWHRYW8pRBpnvLUo1,5TRPicyLGbAF2LGBFbHGvO,5U4cJvnoZRGmgPiTH23kwP,5UeIwcUIKTVPqBnuXnhmBD,5X6dxHyKrguHpYhe4AI7cj,5aNuuvbZROtlGww4rTOnqH,5cBlxWA7KWcApq9rs6YKBq,5f3coI9VJo0M3eUX3h4flh,5fHI0Buf1yIwe3BFXqfkna,5fPJEybjtk8fjQzEEUeSPx,5gejjt3uQ3tiyvxnjLyVuR,5kT3la3jBmbsRBRzuCWsfn,5kuGzLavUlEYlcsTpZWBxZ,5lwm6SnNrCIPIUzWmBY749,5nFCqnKZqbUVm5iD4AybHU,5nYsSl06nZmMjXiAd5NsL2,5pOY1Vg2TIIbVBfR6yAg0C,5rJpmr6efcKoo8QfiaKJFB,5uraJqtCBvLpwt3VeomZdq,5vDSmrNflP1c83kAqCPyvz,5xTYuXLJBfoJUwboawCviS,621p2T2xekPgXH4LvzLAgp,627teoJpK7qZOxRRY8TNnv,62RyPhW73NShV3grNMYlCz,62pwfNDFVKtoWN7rvJplCK,62yRch6aOnrQ44oftphdDq,65WUatZrfj14RtLtcDvQn9,66r6EJ9SQY9XAumI75YhKP,67VHAZo2eUry9rcCeTGlhs,68hDecrVQCvVtzcYcvFMJX,69Fm9O838y94hhkxWsJkoY,6BdrHOEmokkSxTyxCojD6r,6Diu79lAE3lzruk4m8lsZE,6E90gq0KO6FYZVOXx8kCcC,6Ec5LeRzkisa5KJtwLfOoW,6JyihARD2zGUa4uB4NfQiv,6LG4mo88s1W4NVgoCg8BN7,6N4UlgSWzvSKwL4P80nT8t,6Ozx2ngGtXrqznTKhKBlrT,6Q32Vkucx2qeuVyBd3NiFZ,6R8ixKUNWLYrhXIHoT3Ukt,6RfQrww92al8rqPd1Tzskm,6UgcN95w7vQxkR8sEFmwHG,6XyXFF1wFnS1id4QndHaln,6Y8wYbPcXVFK3V0aHFNWBX,6YeewctU7LSmaEx27JDFgD,6Z34YgqCJkdrliDmbcaJgy,6ZLHzvABxGp2BSWpfL0QIE,6aIFEKFU3zsnGX0LEs8HI6,6cC6h5E351deEGFd7Kh9uy,6cUM4yawhVYPXArGp6eWJe,6enLk2V2s0M6D6PGLjHxYv,6innbibG3Td9uHOCZK0zM9,6kfnDmSA73fIzo45MbPURm,6l8auM9DtjqoFiNOypkONW,6mdlBNh5wctRhW7FG02FgY,6ouwoqHrtNGLkgGvifKOAu,6pG9X3nTo02BbtPXfOkd3u,6pfNtqXWmvkYk5CEHFS8hN,6rsbsdiGDrYvhbb1K7ziTL,6tkl6rjuXWtVOCaXSSSCz2,6u52YFNzMW3piEgfozfBDi,6zCQF5tu7HVwU9shhKqiuF,6zw1ta1XaTJKm0jpEbZpq9,70O5Rpo2B2FB4B5bf68JWw,70p3HYq9iHZisJqpDmWd1U,74QhitsXPRgydZgcmc1mI1,75OSVIdR2KPpEmViMt8MX2,75ZU1MRLVhhi72xu1F2S4Z,76BfKpZqnuNCZtbN8N3s4C,77W4vehtC6dpzMSpvmViHg,77u21r20AEsThKcf69lsUx,78BWCd70D1X6LMkDZm1UoF,7A9LURQms68Vk3Sw8mRPFu,7AO4qERV9ib2H9SR4Y1hbt,7DeAFEouNgPA8qHemlSC4W,7EDtwaY4gYsNW0C9O6DMyo,7EF5JVgavoFlIW0kcxw9ka,7F7VV3mCNXl2x8qFGJtDau,7FiRmbIcWrQ15NbRRvgCAz,7ILXon2PBU1bGYemfNg91q,7J8lBSwb85yrwAT74Smg3V,7M6g8OjANjibSLdupnTXO2,7cXWUfkLQlMJXdVPDiJTdS,7ebh8dWQvhcRyRsBTKAupx,7elGa98KXTWCCkvbHVjMs3,7f6dTUV3qkoRw3ivPhvS63,7ho4QKKbRdR0G8cOsPuvnw,7iuQGhnoAwHUJj7PSNSzSV,7kU8z7kR9si4wMXLitxy7J,7mjLOHzw4l2N4bXZahuaOE,7n92QzQomRCLlciO14X0kd,7nbGvjZBJssfZUVj2tw5kr,7nwoproTk1PVDCbJ7sxS6E,7peGuJtU76TKrTYpwmxGBU,7ptqoTEOf3b2utnZA4plZd,7pvWQrFixkvvuAhPLQCxnw,7rCmzr76Zvq7ymiJ0jt2aV,7rLq1Mdn1K50CiUAbCrwtI,7sYK79QGuMxGD4awfRH1GR,7tA06vpF3Im6oBQgrgJbv3,7tr2za8SQg2CI8EDgrdtNl,7unLxuzKpxbjASww1qi4br,7vZz8oJ5qAqB9MghufRK5k,7xYKMuWbTwzMIsmUCM5neF,7zJpiE62gG1TF6ZXVJsH0b}'::text[]))
+  Heap Blocks: exact=24
+  Buffers: shared hit=850
+  ->  Bitmap Index Scan on idx_tracks_spotify_id  (cost=0.00..916.73 rows=338 width=0) (actual time=0.606..0.607 rows=306 loops=1)
+        Index Cond: ((spotify_track_id)::text = ANY ('{02BcXEH1zJYbXSabPtNlKf,04y4IqZt14y7k7pXYE19Zy,0645eBDehHcqfiF15hscQV,06g9b0J7o8tULKGPZm0wFK,07WL2U2y45rkNGbdwh0Xun,08TxIWOeDnlqFug4R1xEok,08mG3Y1vljYA6bvDt4Wqkj,09GsnPL0m4AzzvWqclt9R7,09grlJ6RHenirh8ib6U7IV,0BgWFLBbC2BcWUp7knKdiK,0E4lN90wiBkJXt7fmfId54,0J63BoquMGSGtoqOedNDUe,0JgQYB8HLGZuMoyZdlSgdh,0Ks8zrV1CH0ZCLuXNum3Wa,0M0ANKNzmM4Odd7FNKghzW,0OA00aPt3BV10qeMIs3meW,0P7UwPB9vL74bD6gzYaKIu,0Q2L6q2J8k7gXTibHM69RL,0STIV4K7EZkp2YHAyyu5em,0Uj7EqoWm0Y7zp89DWYjrz,0XLhh0Sx2jpFOVVVDTwkLB,0XkcuWNLacWDwEDmvq4CCy,0Z6877OqQFGXowmMhfNS9a,0agx7SrnAXA1nxjUU8nW98,0bblIMGFIuQAwx29z86oRi,0bxoiLuzBhL2B3ODrAU6cp,0gvtmhlBS4wMwDogJrohPf,0gwUKD0A74nv2a8DyJMaQd,0h4LfHZuXNNYUMgkuCQRmy,0iXLwnLmLwn9y54JtBTNxY,0jOnZhF75V68VsBObWx2XO,0n6YgVRCdQzUJq4WT4dQmZ,0nUqmLja5dpfk2mdTpss9t,0pjCsB0XNSyqM9UazlTODC,0sZ2IhvFo8PECk1L9lw0NV,0tJMJJdG2Vo0aHrEFy86nw,0tgVpDi06FyKpA1z0VMD4v,0uW4QZqBxghouEWDNeQykZ,0xNiDPK4YdZ51ALxSid0QV,133L8gUatgtOGZUn5PH20C,13tg1zpSfWyFQbv09a9LPD,15E2QgeTo2OsZirxbK24FQ,15tihU7QrnhaBvE7hXGDwa,16AtEuLpkzUg1BLSugpHE6,16ejulk1k4aCZdpXuHbcDR,1930AH4hS9RcKP5K6QeqiO,19qFsnQbUK8UeH0600tVBu,19v634eM0ACaKmerTe9hR7,1BncfTJAWxrsxyT9culBrj,1BpUig4r6n34l3WYyenvpq,1DIXPcTDzTj8ZMHt3PDt8p,1DwtDbAdk0PgPk8Qx325V4,1FUIGjC7oZUS3S4LiMoS8m,1FpVJ7HpZInE2GvhVE2TwT,1GIX3Z78P6PJg8srUYAqjF,1I4MkNhECHLWZptEhMBqW6,1JYwhewZxE6sD338aNe3Bm,1NobDnbfAaGhLPu09BKTXk,1RkvXTRHt14GJkP74SLnPH,1SGvjfc85yzqKXsfKcCxn2,1TpEkBT8d8E5TJ2JZUBE2y,1UUM788GjCaxQs1xJzZ54P,1ZKfC5G9lYZ38agIuiGYCY,1ZauqNrrbC4pYMwMtA2S27,1c3gTIqGP6gorzuf4Gxvej,1cfVazMGaMohXaEMOmNv6c,1fWW4waBEdLsJMObGKSDU5,1fnyJEbolobEfv2gtLVjmA,1gJDvqyyqGsuqWqti48CPu,1ib4eE5kb7FLen5TIw4Nde,1opxtm6zIv7IF19S0eCtvV,1qQF5uMFUlGjrQaTwfAiOB,1svuObQcXD8tdykfY1wBOC,1upQiytDIEZfl9ItruoXuC,1yLuvfTQPqmyG0usSuVQYP,1ymzdmQYjO3ThdlToYZnTq,22eBBaMxW95d4TOYY2sJKm,23YpzkTDtU78GK6vpgRbkM,262dNfumWroIA8hkBbXtkn,27NovPIUIRrOZoCHxABJwK,2960elPyfJeDLm6wSACVZT,29X0BQOOsWezPGChIyzhYp,29qdzJaeFizu6TUdtPZqem,2AesyFXaHB5kI0s6zCNPaR,2EN5aTDtX8852Ih3ss8Rih,2FATvg7VS5PVI0kda6O9JW,2Fh0F8p45Ef4FNvZTWEGNj,2GUYCF2UwlqI2LxDoKBAYe,2HHtWyy5CgaQbC7XSoOb0e,2Hnurh1BcigGbCGFOb4Uid,2JMQZegcDqhLXowZD5QbeR,2KH16WveTQWT6KOG9Rg6e2,2LMkwUfqC6S6s6qDVlEuzV,2MaFrebMMiN9BoDIQ45wya,2McT2fkH0VDqPsbiB9HWPq,2ShrHmESUeLrz5EVRXvGE5,2Vx6w1wdPFOpvlKcvc5tOU,2WK9ERO6FNlCGMmAo0FZlC,2YBgLzuC8YIOBoiBh67rxu,2ZWlPOoWh0626oTaHrnl2a,2cDyQDAoP0cPQXzaviXu2f,2d4e45fmUnguxh6yqC7gNT,2enRnd3UqaaOJioLeRc86i,2iT8S8BNPaQwzp6HHnz42h,2jxx95hsmWtTBTpigzE0Iy,2kHQE2SRyBPeAHLcs670AF,2kY6ClO5UR6EUODx720Kkx,2m3SqGDL50AEJ0euCz2Q7C,2mQWMTbWoEmqUVKAkW1Bxv,2r8oNeRBsSlXG6LiNwMbyw,2tkj1EXX7p9sWmoycuiS8Q,2tva3nN2kQhBjHMC7Zlty6,2uUwMmmqlCFbiK4U1ecECr,2vx4Vn7sMvwkllWnoT1PXo,2yapbtHyRXtnkHgjbwiXPF,2zYzyRzz6pRmhPzyfMEC8s,2znIV62IxtbY9gSEPdIAho,31P81AYZ6BXBvY3QO9aq3r,34xTFwjPQ1dC6uJmleno7x,35xaDoyCRAi1JqpwDT8P1x,36Tppr17NFDnQHmUuuS6wb,3766ThQKYzY9qy1GmyxJPg,39KQrX6Myt92xIP7nGwnqU,3AXFEsGoroEBwwXlXe72WW,3BYyBzKGPOCHeginhe0F77,3DRpifzrQCW8CPszfwcH2W,3Dgmyz32dxvtxvUTPS0CUI,3EdrsQZHNXR03tHZmU1R9R,3FHl1QYu76zguwjqhqcglX,3FqtduiaqnFYvBgKuc6QWQ,3H43T5swYywvcdCBFiDgW6,3HVlt10KCyuFlywZCB2qhd,3IKzcR0MRKVJ5QRjX0EU4m,3JkxOIkk25KYXBQAvpgB3i,3Lrrpn5GycQtu4MJLANNpx,3Obil0nozMX3FAtPivg6cr,3Ofmpyhv5UAQ70mENzB277,3OlmMR3iCiw0nZIVMw41YP,3OsjW5E7AeF9OBRY8wS8nV,3PTavERej5ACkClXjmVGqB,3Ss4rS0PNDuR6cIRVQRX1h,3UOYljFR8iflxyvB1jx3nu,3Yf8ais15iSDj9i0at2fOC,3ZiPgRhzKkWkmzg4rwBgrW,3ZqeNBb81jeCgzwI8z9ShC,3fMtbatIC3Gl9rfZ1Y6trw,3gmn76fCtpDazGMnN0QMHX,3gtQ9EUJfwIUW0IWZJrB1d,3hTJTxCMeD5wIAwL6JBhsI,3jYRflGk6qmjzq1hfSmiVB,3kSBSSsXtebECjCggW87yq,3leLzzwwZEaJYGO05B01ku,3mfn2O8KHI7IW2lHemMSmA,3nSBqN1Ml2s14g9UdHAoxA,3pTUjjMCleuOt2bKhMNHjH,3rBQFU7o7d7ezAVC1aXaVD,3rG9ZufN5XfgvDswhxYoZQ,3weNRklVDqb4Rr5MhKBR3D,3xudzUTC95tl8H5RdJVovU,3zAuXyQ4IZY2w4UNdH2NfB,40riOy7x9W7GXjyGp4pjAv,417uD2jzW3c4oTrOauWumy,419qlOGNXoyICx4jO0hqaj,41cpvQ2GyGb2BRdIRSsTqK,41ujv4mhxlqR8nlnieDpDp,42MFl9LmIW9QcmDnmqWo4a,46qX7Uy1L7FpXazVSJynWY,4968cRJBEC7u8Tz5dQFWoR,4ApCig0GTR4IEp7Ijsyo3r,4BGoRNBBwsnB83cEoSXPXr,4EDnaZv25b1NBd1V7a8kqT,4EO4loGQDjboWfiCcPWnzJ,4FXl8rYY8TdewKu7ZNeBXP,4Gsl0eA6d5WmPqlmekeUGS,4HxVnQIwUu3yzS21nQIhCC,4IlmdgYfHujWUIOdp6sLyz,4J5OpeZUR2msDPfMsIeGSU,4LqdjIv6gZRFCp1415MMap,4NhuGX3w3HxYEbI1WMmws2,4PNvrhAowLbeOxX5VOHBGf,4PVARVZQcQXYI0tKrQYpQj,4PwC3JAq7Da28JXVNt14y9,4QA8MSEJ0SddyGGf3lkOfh,4Qs9FqBjUbiqRdimNv19pK,4RSo0jrqNLJuKwfvbfcvuP,4TRW5DKF9aGr7TbQIee9Kt,4TxI1X3y95Qh7koRujxc2H,4Weo3vMehKR84QR3gEgwm8,4WyfQ9OavlPgFqiaV1sy8V,4YpxBrMONvVqbmXmYI2P5M,4ZVfIGaZP93t0stmBj4FqA,4bIQXffbALkCC0Xo6aTicP,4bu1PfsyMWmi3Dvf0eUBQa,4dAudDd5aYKHSrVzMSR8HI,4fCgUwtcBQJycmvgeDU4tn,4gmhjAsvL6c7se2PBh7dHw,4h8n059aAWN6EE7AevPj59,4iUUaHdSFLAFfQIDa6hEFu,4kU9wsJUbJbccEgMB8NZhG,4mhbpOLZXPGr8CO2YGMLM1,4nLZSSwHqgNFib0Ww91o1S,4q8f3Ls32PcXE8Ks4V1ufx,4quC8GgYCGt7umJpINBkCf,4rk3CPdsnvkkhMwMDGupIH,4sueBN15eHYAQvys4Kfl8T,4tFZ9Tz72TgtjsnuKxHhD3,4umtLH4mrp4awf9mb4Gvcb,4xpnrlcRcvA1g9UdiUN8Wn,5198p5tZXJDhEuuZQ17jAN,51h1CYi3H1ok8UsxJtpT0u,52c4CNbieur0mzK51HsY6e,54dgxCzYUo1fPS7UpIpxxa,563JRu019H0WW3uQVfvyGI,57RRXysNvNZl8f5KPwEvuU,57kvtb1ltRYbJfaE1SMqks,58m5rCPC4LG0s41NV5igd7,58pYOqfeO87Uk8zPHuOGBu,59w7BDURGIPguRoOcZzrWu,5AJ9hqTS2wcFQCELCFRO7A,5Ajbredt2EjaNBJ3uqls6A,5EpLuF3594qnpqeIfvJ9yH,5FjHmO8izoYkZXDgPnCdZC,5IImA16Qaa7AD2iKOkC1hL,5IWmdl33NNTLsKlLT6WSlh,5Ih1h9HeQgvXxZxKF5EKSZ,5LKX0IyWWsIlCKk7jGlpDx,5LNvuMXFggkLMennaC0WhE,5MBs4BcK06G2A8cdleABBd,5O3QWy1hm5TBMmCBaaaq6W,5PvwPy5eRO8BPwpRzCHK3D,5RNSihyTmlBsFsQiI3GoNX,5Ry67OqwCxKbswCxcPHcg9,5TJOAIWHRYW8pRBpnvLUo1,5TRPicyLGbAF2LGBFbHGvO,5U4cJvnoZRGmgPiTH23kwP,5UeIwcUIKTVPqBnuXnhmBD,5X6dxHyKrguHpYhe4AI7cj,5aNuuvbZROtlGww4rTOnqH,5cBlxWA7KWcApq9rs6YKBq,5f3coI9VJo0M3eUX3h4flh,5fHI0Buf1yIwe3BFXqfkna,5fPJEybjtk8fjQzEEUeSPx,5gejjt3uQ3tiyvxnjLyVuR,5kT3la3jBmbsRBRzuCWsfn,5kuGzLavUlEYlcsTpZWBxZ,5lwm6SnNrCIPIUzWmBY749,5nFCqnKZqbUVm5iD4AybHU,5nYsSl06nZmMjXiAd5NsL2,5pOY1Vg2TIIbVBfR6yAg0C,5rJpmr6efcKoo8QfiaKJFB,5uraJqtCBvLpwt3VeomZdq,5vDSmrNflP1c83kAqCPyvz,5xTYuXLJBfoJUwboawCviS,621p2T2xekPgXH4LvzLAgp,627teoJpK7qZOxRRY8TNnv,62RyPhW73NShV3grNMYlCz,62pwfNDFVKtoWN7rvJplCK,62yRch6aOnrQ44oftphdDq,65WUatZrfj14RtLtcDvQn9,66r6EJ9SQY9XAumI75YhKP,67VHAZo2eUry9rcCeTGlhs,68hDecrVQCvVtzcYcvFMJX,69Fm9O838y94hhkxWsJkoY,6BdrHOEmokkSxTyxCojD6r,6Diu79lAE3lzruk4m8lsZE,6E90gq0KO6FYZVOXx8kCcC,6Ec5LeRzkisa5KJtwLfOoW,6JyihARD2zGUa4uB4NfQiv,6LG4mo88s1W4NVgoCg8BN7,6N4UlgSWzvSKwL4P80nT8t,6Ozx2ngGtXrqznTKhKBlrT,6Q32Vkucx2qeuVyBd3NiFZ,6R8ixKUNWLYrhXIHoT3Ukt,6RfQrww92al8rqPd1Tzskm,6UgcN95w7vQxkR8sEFmwHG,6XyXFF1wFnS1id4QndHaln,6Y8wYbPcXVFK3V0aHFNWBX,6YeewctU7LSmaEx27JDFgD,6Z34YgqCJkdrliDmbcaJgy,6ZLHzvABxGp2BSWpfL0QIE,6aIFEKFU3zsnGX0LEs8HI6,6cC6h5E351deEGFd7Kh9uy,6cUM4yawhVYPXArGp6eWJe,6enLk2V2s0M6D6PGLjHxYv,6innbibG3Td9uHOCZK0zM9,6kfnDmSA73fIzo45MbPURm,6l8auM9DtjqoFiNOypkONW,6mdlBNh5wctRhW7FG02FgY,6ouwoqHrtNGLkgGvifKOAu,6pG9X3nTo02BbtPXfOkd3u,6pfNtqXWmvkYk5CEHFS8hN,6rsbsdiGDrYvhbb1K7ziTL,6tkl6rjuXWtVOCaXSSSCz2,6u52YFNzMW3piEgfozfBDi,6zCQF5tu7HVwU9shhKqiuF,6zw1ta1XaTJKm0jpEbZpq9,70O5Rpo2B2FB4B5bf68JWw,70p3HYq9iHZisJqpDmWd1U,74QhitsXPRgydZgcmc1mI1,75OSVIdR2KPpEmViMt8MX2,75ZU1MRLVhhi72xu1F2S4Z,76BfKpZqnuNCZtbN8N3s4C,77W4vehtC6dpzMSpvmViHg,77u21r20AEsThKcf69lsUx,78BWCd70D1X6LMkDZm1UoF,7A9LURQms68Vk3Sw8mRPFu,7AO4qERV9ib2H9SR4Y1hbt,7DeAFEouNgPA8qHemlSC4W,7EDtwaY4gYsNW0C9O6DMyo,7EF5JVgavoFlIW0kcxw9ka,7F7VV3mCNXl2x8qFGJtDau,7FiRmbIcWrQ15NbRRvgCAz,7ILXon2PBU1bGYemfNg91q,7J8lBSwb85yrwAT74Smg3V,7M6g8OjANjibSLdupnTXO2,7cXWUfkLQlMJXdVPDiJTdS,7ebh8dWQvhcRyRsBTKAupx,7elGa98KXTWCCkvbHVjMs3,7f6dTUV3qkoRw3ivPhvS63,7ho4QKKbRdR0G8cOsPuvnw,7iuQGhnoAwHUJj7PSNSzSV,7kU8z7kR9si4wMXLitxy7J,7mjLOHzw4l2N4bXZahuaOE,7n92QzQomRCLlciO14X0kd,7nbGvjZBJssfZUVj2tw5kr,7nwoproTk1PVDCbJ7sxS6E,7peGuJtU76TKrTYpwmxGBU,7ptqoTEOf3b2utnZA4plZd,7pvWQrFixkvvuAhPLQCxnw,7rCmzr76Zvq7ymiJ0jt2aV,7rLq1Mdn1K50CiUAbCrwtI,7sYK79QGuMxGD4awfRH1GR,7tA06vpF3Im6oBQgrgJbv3,7tr2za8SQg2CI8EDgrdtNl,7unLxuzKpxbjASww1qi4br,7vZz8oJ5qAqB9MghufRK5k,7xYKMuWbTwzMIsmUCM5neF,7zJpiE62gG1TF6ZXVJsH0b}'::text[]))
+        Buffers: shared hit=826
+Planning Time: 0.153 ms
+Execution Time: 0.749 ms
