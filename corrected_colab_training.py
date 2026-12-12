@@ -217,7 +217,7 @@ def main():
 
     print("\nNext steps:")
     print("1. Download corrected models from Google Drive to your local machine")
-    print("2. Use the corrected models in your Streamlit application")
+    print("2. Use the corrected models in the recommendation service")
     print("3. Test with real user data")
 
 if __name__ == "__main__":

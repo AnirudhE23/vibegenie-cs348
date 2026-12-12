@@ -20,18 +20,14 @@ Personalized, mood-based discovery combines library analysis, audio features, an
 
 ## Operating Context
 
-The codebase is being ported from Streamlit to a React/Vite frontend. The starter in `frontend/` is the active frontend development target; the existing Python application is a reference for product behavior during the migration.
-
-The existing Streamlit workflow connects Spotify, collects library data, analyzes taste, accepts mood and recommendation preferences, generates recommendations, and lets listeners save a Spotify playlist or export results.
+The React/Vite frontend and FastAPI backend run in one Cloud Run container. FastAPI serves the built frontend and JSON API on the same origin. Neon PostgreSQL stores the catalog, Spotify identities, and saved libraries.
 
 ## Capabilities and Constraints
 
-- The existing Python implementation supports Spotify authentication, collection of playlists, liked songs, and top tracks, taste analysis, and mood-based recommendations.
-- Existing recommendation controls include mood selection, diversity, energy preference, result count, and quick mode.
-- The recommendation pipeline uses audio features, autoencoder models, and stored embeddings; Spotify and ReccoBeats integrations appear in the existing code.
-- `frontend/` currently contains a React/TypeScript Vite starter. Its starter UI is not evidence that the Spotify workflows are already connected to React.
-- The API boundary between React and the Python recommendation/authentication code remains an open implementation decision.
-- Feature migration order, required parity at launch, deployment target for the React app, and measurable product success criteria remain undecided.
+- Spotify users sign in through OAuth and can import playlists, Liked Songs, and top tracks. Imports reuse catalog audio features and fetch misses through ReccoBeats before saving.
+- My Library supports adding and removing tracks and editing collections. Library Report reads filtered tracks and summary statistics from one database snapshot.
+- Recommendations use audio features and precomputed embeddings. The user controls mood, diversity, energy preference, result count, and quick mode. CSV export is available in both session modes.
+- The public demo uses a shared sample library. Spotify import and playlist creation require a Spotify session.
 
 ## Brand Commitments
 
@@ -39,16 +35,14 @@ The existing product name is VibeGenie. No additional binding voice or visual re
 
 ## Evidence on Hand
 
-- `README.md`: documented product purpose, workflows, and setup. Deployment and operational claims have not been independently verified during initialization.
-- `new_main.py`: existing Streamlit screens and user workflows.
+- `README.md`: product workflows, local setup, and the live deployment link.
+- `frontend/src/App.tsx` and `frontend/src/screens/`: active React screens and user workflows.
+- `api.py`, `spotify_auth.py`, and `import_service.py`: authentication, library import, and API endpoints.
 - `recommendation_system.py` and `models/`: recommendation and model implementation.
-- `auth.py`, `data_collection.py`, `spotify_utils.py`, and `reccobeats_utils.py`: existing integration behavior.
-- Saved model files, embeddings, and track datasets are present in the repository. Their presence does not establish recommendation quality or benchmark results.
-- `frontend/src/App.tsx`: current frontend starter, rather than completed VibeGenie functionality.
+- `spotify_utils.py` and `reccobeats_utils.py`: provider integration.
 
 ## Product Principles
 
 - Ground discovery in the listener's existing library and audio features.
 - Let listeners guide discovery by mood and activity.
-- Preserve the confirmed product purpose throughout the migration to React/Vite.
-- Distinguish implemented frontend behavior from capabilities still housed in the Streamlit application.
+- Keep the demo usable for visitors without a Spotify account.

@@ -1,4 +1,4 @@
-# VibeGenie Stage 2 database design
+# VibeGenie database design
 
 The application stores data in PostgreSQL on Neon. This document describes the schema in [init.sql](../init.sql).
 
@@ -89,4 +89,18 @@ The UI calls `playlist_name` **Collection**. The API exposes it through `playlis
 - **users to user_tracks is one-to-many.** `user_tracks_user_fk` enforces that every saved row belongs to an existing `users.spotify_user_id`. Deleting a user cascades to that user's saved tracks.
 - **tracks to user_tracks is a logical one-to-many relationship** through `spotify_track_id`. There is currently no foreign-key constraint on this pair.
 
-Add track performs INSERT ... SELECT from the catalog, copying the name, artist, and audio features. Existing import behavior also creates saved snapshots. Later catalog changes do not automatically rewrite saved features.
+Add Track copies the name, artist, and audio features from the catalog using INSERT ... SELECT. Spotify import also creates saved snapshots. Later catalog changes do not automatically rewrite saved features.
+
+## Stage 3 indexes
+
+The final index set matches the nine entries recorded in the [post-migration query evidence](evidence/explain-after.txt).
+
+- `users_pkey` and `users_spotify_user_id_key` back the primary key and unique Spotify identity. The Spotify key supports login and the foreign key from saved tracks.
+- `tracks_pkey` and `tracks_spotify_track_id_key` back the catalog primary key and unique track ID. The Spotify key supports Add Track and bulk feature-cache lookups during import.
+- `idx_tracks_track_name_trgm` and `idx_tracks_artists_trgm` are GIN indexes for substring searches by song name or artist. The query evidence shows that very short terms can still use a sequential scan.
+- `user_tracks_pkey` identifies saved rows for edits and deletes. `user_tracks_spotify_user_id_spotify_track_id_key` enforces one copy of a track per user and supports the duplicate checks in Add Track and import.
+- `idx_user_tracks_user_collection` is a B-tree with user first and collection second. Queries always scope to the user, then optionally filter or group by collection. This supports the collection dropdown and filtered report. On small libraries PostgreSQL can still choose a sequential scan.
+
+## Import transaction
+
+`library_db.store_import` takes a PostgreSQL transaction-scoped advisory lock keyed by Spotify user ID. One READ COMMITTED transaction upserts the user, bulk-inserts catalog tracks, and bulk-inserts saved tracks. The catalog and saved-track inserts use their unique constraints to ignore conflicts and return the actual number of new rows. This preserves existing collection labels and allows the same import to be retried. PostgreSQL rolls back all three writes if any write fails. Spotify and audio-feature lookups finish before the write begins. [Transaction tests and isolation rationale](stage3-database-concepts.md#transactions-and-isolation)

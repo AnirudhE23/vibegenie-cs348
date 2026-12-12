@@ -39,3 +39,15 @@ Pytest passed 15 tests. Database writes were limited to throwaway fixtures, and 
 Playwright exercised the screen at 1280 px and 375 px. Against the read-only Neon demo, it generated 20 quick-mode tracks, kept the results across tab switches, generated five full-mode tracks with source names, and downloaded the CSV. A mocked Spotify session covered private playlist defaults, failure and retry, and a partial save result. The browser also verified the empty and insufficient-track states, the CSV byte-order mark, quoted multiline titles, and formula escaping. Live playlist creation still needs a connected test account.
 
 For local Windows rehearsal, launch the API with `$env:PYTHONIOENCODING = 'utf-8'` in the Uvicorn terminal. The model's console progress output can fail in a non-UTF-8 terminal. The browser verification used UTF-8 for the local API process.
+
+## Step 3.3 Energy Preference
+
+**Change since Stage 2:** The old Energy Preference control did not change results. The React control now filters recommendations by the candidate tracks' stored energy. **Match My Taste** keeps the original generation path and skips the energy lookup.
+
+For the other selections, the API asks the existing engine for up to three times the requested number of candidates, capped at 150. It reads their energy scores in one parameterized catalog query. **High Energy** uses scores above 0.7, **Medium Energy** includes 0.4 through 0.7, and **Low Energy** uses scores below 0.4. **Mixed** takes turns selecting from the three bands, then orders the selected tracks by similarity. A missing catalog score cannot qualify for a band. When too few candidates qualify, the API explains why it returned a shorter list.
+
+For the recording, generate once with **Match My Taste**, choose **High Energy**, and generate again. Point to the applied preference beside the result count. If fewer tracks match, show the message. For the code walkthrough, show the candidate limit and parameterized lookup in `recommendations_service.py`. This uses the same trained model and candidate catalog.
+
+The result badges show the engine's mood classification. Energy Preference uses the numeric catalog score, so a track can meet the High Energy threshold and carry a different mood badge.
+
+In the local Playwright check, the demo profile returned 20 tracks with **Match My Taste** and nine with **High Energy** for a request of 20. A read-only catalog check confirmed all nine scores were above 0.7, with a range of 0.715 to 0.963.

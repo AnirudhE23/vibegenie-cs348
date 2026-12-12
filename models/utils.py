@@ -43,7 +43,7 @@ def save_models_and_data(autoencoder, encoder, song_embeddings, track_ids, df, s
     metadata_df.to_csv(FILE_PATHS['song_metadata'], index=False)
     
     print("All models and data saved successfully!")
-    print("Ready for deployment with Streamlit!")
+    print("Ready for deployment with the recommendation service.")
 
 
 def load_models_and_data():

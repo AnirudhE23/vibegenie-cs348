@@ -14,6 +14,3 @@ rapidfuzz==3.14.6
 joblib==1.6.0
 h5py==3.14.0
 python-dotenv==1.2.4
-
-# The legacy UI still uses Streamlit until cutover.
-streamlit==1.67.0

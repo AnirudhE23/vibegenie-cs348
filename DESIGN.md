@@ -1,10 +1,10 @@
 # VibeGenie design system
 
-The React library interface uses a black canvas inspired by the previous Streamlit app, as requested by the user after the dashboard critique. Plain CSS and a system font stack are required, without external fonts, UI libraries, or new npm packages.
+The React library interface uses a black canvas, plain CSS, and a system font stack.
 
 ## Colour and hierarchy
 
-The reference app's rendered `.stApp` background was inspected at https://vibegenie-music-dicovery.onrender.com/ and measured as #000000. Use that black canvas with neutral charcoal panels #111113, table headings #1c1c20, and boundaries #38383f. Primary text is #fafafa and secondary text #b3b3bd. Indigo #818cf8 identifies active navigation, links, and focus. #4f46e5 is the workspace primary control background. Amber #fbbf24 identifies pending filter edits and errors. Green #1db954 identifies the landing page's Spotify action, paired with dark text.
+Use the black canvas #000000 with neutral charcoal panels #111113, table headings #1c1c20, and boundaries #38383f. Primary text is #fafafa and secondary text #b3b3bd. Indigo #818cf8 identifies active navigation, links, and focus. #4f46e5 is the workspace primary control background. Amber #fbbf24 identifies pending filter edits and errors. Green #1db954 identifies the landing page's Spotify action, paired with dark text.
 
 ## Layout and components
 
